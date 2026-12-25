@@ -1,0 +1,58 @@
+{
+  "version": "1.0",
+  "agent": "customer-support",
+  "events": [
+    {
+      "type": "approval",
+      "id": "approval_001",
+      "call_id": "call_002",
+      "tool": "refund",
+      "decision": "approved",
+      "args": {
+        "order_id": "ORD-123",
+        "amount_cents": 5000
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "call_002",
+      "tool": "refund",
+      "args": {
+        "order_id": "ORD-123",
+        "amount_cents": 5000
+      },
+      "success": true,
+      "result": {},
+      "duration_ms": 250
+    },
+    {
+      "type": "tool_call",
+      "id": "call_001",
+      "tool": "get_order",
+      "args": {
+        "order_id": "ORD-123"
+      },
+      "success": true,
+      "result": {
+        "amount_cents": 10000
+      },
+      "duration_ms": 120
+    },
+    {
+      "type": "tool_call",
+      "id": "call_003",
+      "tool": "refund",
+      "args": {
+        "order_id": "ORD-123",
+        "amount_cents": 5000
+      },
+      "success": true
+    }
+  ],
+  "usage": {
+    "input_tokens": 500,
+    "output_tokens": 200,
+    "cost_micros": 20000,
+    "duration_ms": 1500
+  }
+}

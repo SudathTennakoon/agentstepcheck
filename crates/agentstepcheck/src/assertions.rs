@@ -1,0 +1,104 @@
+use crate::{Rule, Status, Trace};
+use serde_json::Value;
+
+impl Trace {
+    /// Panic at the caller on invalid configuration, a violation, or insufficient evidence.
+    #[track_caller]
+    pub fn assert_rule(&self, rule: Rule<'_>) {
+        match self.check(&rule) {
+            Ok(outcome) if outcome.status == Status::Passed => {}
+            Ok(outcome) => panic!("AgentStepCheck: {outcome}"),
+            Err(error) => panic!("AgentStepCheck: {error}"),
+        }
+    }
+
+    /// Require at least one call.
+    #[track_caller]
+    pub fn assert_called(&self, tool: &str) {
+        self.assert_rule(Rule::Called(tool))
+    }
+
+    /// Forbid all calls to this tool.
+    #[track_caller]
+    pub fn assert_never_called(&self, tool: &str) {
+        self.assert_rule(Rule::NeverCalled(tool))
+    }
+
+    /// Require the exact number of calls, including failures.
+    #[track_caller]
+    pub fn assert_call_count(&self, tool: &str, expected: usize) {
+        self.assert_rule(Rule::CallCount(tool, expected))
+    }
+
+    /// Require at most this many tool calls.
+    #[track_caller]
+    pub fn assert_max_calls(&self, limit: usize) {
+        self.assert_rule(Rule::MaxCalls(limit))
+    }
+
+    /// Require at least this many tool calls.
+    #[track_caller]
+    pub fn assert_min_calls(&self, limit: usize) {
+        self.assert_rule(Rule::MinCalls(limit))
+    }
+
+    /// Require both tools and compare their first invocations.
+    #[track_caller]
+    pub fn assert_before(&self, first: &str, second: &str) {
+        self.assert_rule(Rule::Before(first, second))
+    }
+
+    /// Require the first tool's initial invocation to follow the second's.
+    #[track_caller]
+    pub fn assert_after(&self, first: &str, second: &str) {
+        self.assert_rule(Rule::After(first, second))
+    }
+
+    /// Require a matching JSON value on every invocation of this tool.
+    #[track_caller]
+    pub fn assert_argument(&self, tool: &str, field: &str, expected: impl Into<Value>) {
+        self.assert_rule(Rule::Argument(tool, field, expected.into()))
+    }
+
+    /// Require at least one invocation and success on every invocation of this tool.
+    #[track_caller]
+    pub fn assert_success(&self, tool: &str) {
+        self.assert_rule(Rule::Success(tool))
+    }
+
+    /// Require a recorded success for each tool invocation.
+    #[track_caller]
+    pub fn assert_no_failed_calls(&self) {
+        self.assert_rule(Rule::NoFailedCalls)
+    }
+
+    /// Require total input plus output tokens within this bound.
+    #[track_caller]
+    pub fn assert_max_tokens(&self, limit: u64) {
+        self.assert_rule(Rule::MaxTokens(limit))
+    }
+
+    /// Require total cost within this bound in millionths of a currency unit.
+    #[track_caller]
+    pub fn assert_max_cost_micros(&self, limit: u64) {
+        self.assert_rule(Rule::MaxCostMicros(limit))
+    }
+
+    /// Require total elapsed time within this bound in milliseconds.
+    #[track_caller]
+    pub fn assert_max_duration_ms(&self, limit: u64) {
+        self.assert_rule(Rule::MaxDurationMs(limit))
+    }
+
+    /// Forbid repeated tool and argument combinations.
+    #[track_caller]
+    pub fn assert_no_duplicate_calls(&self) {
+        self.assert_rule(Rule::NoDuplicateCalls)
+    }
+
+    /// Require distinct values at the pointer across all invocations of this tool.
+    #[track_caller]
+    pub fn assert_unique_by(&self, tool: &str, field: &str) {
+        self.assert_rule(Rule::UniqueBy(tool, field))
+    }
+}

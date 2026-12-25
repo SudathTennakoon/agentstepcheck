@@ -1,0 +1,26 @@
+{
+  "version": "1.0",
+  "agent": "email",
+  "events": [
+    {
+      "type": "tool_call",
+      "id": "e1",
+      "tool": "draft_email",
+      "args": {
+        "template": "welcome",
+        "recipient": "alex@example.invalid"
+      },
+      "success": true
+    },
+    {
+      "type": "tool_call",
+      "id": "e2",
+      "tool": "send_email",
+      "args": {
+        "draft_id": "D-09",
+        "cc": []
+      },
+      "success": true
+    }
+  ]
+}

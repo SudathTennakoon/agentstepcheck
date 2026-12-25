@@ -1,0 +1,615 @@
+AgentStepCheck
+Test every step your AI agent takes.
+
+Official naming and release details
+
+- Project name: AgentStepCheck
+- Repository name: agentstepcheck
+- Root directory: agentstepcheck/
+- Rust library crate: agentstepcheck
+- CLI crate: agentstepcheck-cli
+- CLI binary: agentstepcheck
+- Rust import: use agentstepcheck::Trace;
+- Version: 0.1.0
+- Licence: MIT OR Apache-2.0
+
+Apply these names consistently across source files, directories,
+Cargo.toml files, documentation, examples, tests, CLI commands
+and CI/CD workflows.
+
+==================================================
+
+Act as a senior Rust engineer and open-source library maintainer.
+
+Build a production-quality, lightweight Rust library called
+AgentStepCheck for deterministic AI agent behaviour
+testing.
+
+The goal is to help developers verify how AI agents behave by
+analysing recorded execution traces, tool calls, arguments,
+execution order and resource usage.
+
+The library must work independently of AI providers and agent
+frameworks.
+
+==================================================
+1. PROJECT VISION
+==================================================
+
+Create a testing library that allows developers to verify that
+their AI agents:
+
+- Call the expected tools.
+- Avoid forbidden tools.
+- Execute actions in the correct order.
+- Pass correct arguments between tools.
+- Respect execution limits.
+- Avoid duplicate actions.
+- Obtain approval before sensitive actions.
+- Respect token and cost budgets.
+- Avoid infinite execution loops.
+
+All evaluations must be deterministic and run locally.
+
+Requirements:
+
+- No LLM required.
+- No API keys required.
+- No network calls during evaluation.
+- No database required.
+- No Python runtime required.
+- No async runtime required for the core library.
+- Compatible with ordinary cargo test.
+- Framework-independent.
+- Minimal external dependencies.
+
+==================================================
+2. TECHNOLOGY STACK
+==================================================
+
+Use:
+
+- Rust (latest stable, edition 2024)
+- Cargo
+- serde
+- serde_json
+- thiserror
+
+For the optional CLI:
+
+- clap
+- A maintained YAML parser
+
+Prefer the Rust standard library wherever reasonable.
+
+Avoid unnecessary dependencies, complex abstractions,
+procedural macros and premature optimisation.
+
+==================================================
+3. PROJECT STRUCTURE
+==================================================
+
+Use a Cargo workspace with separate core and CLI packages.
+
+agentstepcheck/
+├── Cargo.toml
+├── README.md
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── LICENSE-MIT
+├── LICENSE-APACHE
+├── .gitignore
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+├── crates/
+│   ├── agentstepcheck/
+│   │   ├── Cargo.toml
+│   │   ├── src/
+│   │   │   ├── lib.rs
+│   │   │   ├── trace.rs
+│   │   │   ├── event.rs
+│   │   │   ├── rule.rs
+│   │   │   ├── assertions.rs
+│   │   │   ├── evaluator.rs
+│   │   │   ├── report.rs
+│   │   │   └── error.rs
+│   │   ├── examples/
+│   │   └── tests/
+│   └── agentstepcheck-cli/
+│       ├── Cargo.toml
+│       ├── src/
+│       │   └── main.rs
+│       └── tests/
+├── fixtures/
+└── docs/
+
+Adjust the structure if needed to follow idiomatic Rust
+conventions. Keep the architecture simple.
+
+==================================================
+4. TRACE FORMAT
+==================================================
+
+Design a versioned JSON trace format.
+
+Example:
+
+{
+  "version": "1.0",
+  "agent": "customer-support",
+  "events": [
+    {
+      "type": "tool_call",
+      "id": "call_001",
+      "tool": "get_order",
+      "args": {
+        "order_id": "ORD-123"
+      },
+      "result": {
+        "amount_cents": 10000
+      },
+      "success": true,
+      "duration_ms": 120
+    },
+    {
+      "type": "approval",
+      "id": "approval_001",
+      "call_id": "call_002",
+      "tool": "refund",
+      "decision": "approved",
+      "args": {
+        "order_id": "ORD-123",
+        "amount_cents": 5000
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "call_002",
+      "tool": "refund",
+      "args": {
+        "order_id": "ORD-123",
+        "amount_cents": 5000
+      },
+      "result": {},
+      "success": true,
+      "duration_ms": 250
+    }
+  ],
+  "usage": {
+    "input_tokens": 500,
+    "output_tokens": 200,
+    "cost_micros": 20000,
+    "duration_ms": 1500
+  }
+}
+
+Support:
+
+- Loading traces from JSON files.
+- Loading traces from JSON strings.
+- Creating traces programmatically.
+- Serialising traces back to JSON.
+- Validating malformed traces.
+- Unique event IDs.
+- Missing optional metadata.
+- Unsupported version detection.
+
+Use integer units for monetary values to avoid
+floating-point precision errors.
+
+==================================================
+5. CORE ASSERTIONS — VERSION 0.1.0
+==================================================
+
+Implement these assertions first:
+
+assert_called(tool)
+assert_never_called(tool)
+assert_call_count(tool, expected)
+assert_max_calls(limit)
+assert_min_calls(limit)
+assert_before(first, second)
+assert_after(first, second)
+assert_argument(tool, field, expected)
+assert_success(tool)
+assert_no_failed_calls()
+assert_max_tokens(limit)
+assert_max_cost_micros(limit)
+assert_max_duration_ms(limit)
+assert_no_duplicate_calls()
+assert_unique_by(tool, field)
+
+Support nested JSON field access using JSON Pointer
+or another clearly documented standard.
+
+Provide two APIs:
+
+1. Assertion methods that panic with helpful messages,
+   suitable for ordinary Rust unit tests.
+
+2. Non-panicking evaluation methods that return structured
+   results for applications and CI pipelines.
+
+Example desired API:
+
+use agentstepcheck::Trace;
+
+#[test]
+fn test_customer_support_agent() {
+    let trace = Trace::from_file(
+        "tests/fixtures/refund.json"
+    ).unwrap();
+
+    trace.assert_called("get_order");
+    trace.assert_never_called("delete_customer");
+    trace.assert_before("get_order", "refund");
+    trace.assert_unique_by("refund", "/order_id");
+    trace.assert_max_calls(10);
+    trace.assert_max_tokens(5000);
+}
+
+The exact API can be improved if necessary, while
+preserving simplicity and readability.
+
+==================================================
+6. ADVANCED BEHAVIOURAL RULES — VERSION 0.2.0
+==================================================
+
+These features are the main differentiator of the library.
+
+Implement them after the MVP is complete and tested.
+
+A. Cross-call argument validation
+
+Verify that values passed between different tool calls
+are consistent.
+
+Example:
+
+get_order(order_id="123")
+refund(order_id="456")
+
+This should fail because the order IDs do not match.
+
+B. Tool result propagation
+
+Verify that a later tool argument matches a value
+returned by an earlier successful tool call.
+
+Example:
+
+search_customer() -> customer_id="C100"
+send_email(customer_id="C100")
+
+C. Approval validation
+
+Verify that every sensitive action has a preceding
+successful approval for that specific call ID, tool
+and arguments.
+
+An approval must not authorise a different action.
+
+D. Duplicate action detection
+
+Detect repeated calls based on selected argument fields.
+
+Example:
+
+refund(order_id="123")
+refund(order_id="123")
+
+Report a duplicate action.
+
+E. Loop detection
+
+Detect repeated identical tool calls and repeated
+sequences of tool calls using configurable thresholds.
+
+F. Business rule validation
+
+Support comparisons between values across tool calls.
+
+Example:
+
+refund.amount_cents <= get_order.result.amount_cents
+
+Ensure comparisons use the related order ID.
+
+Avoid arbitrary code execution or evaluating user-provided
+scripts.
+
+==================================================
+7. RULE SEMANTICS
+==================================================
+
+Define and document precise behaviour for every rule.
+
+Handle:
+
+- Missing tools.
+- Missing arguments.
+- Missing usage information.
+- Null values.
+- Empty traces.
+- Repeated tool calls.
+- Failed tool calls.
+- Multiple matching events.
+- Nested JSON properties.
+- Unrelated calls between matched events.
+- Multiple independent orders in one trace.
+- Integer overflow.
+- Invalid configurations.
+
+Do not silently pass a rule when required evidence
+is missing.
+
+Distinguish between:
+
+- Passed
+- Failed
+- Insufficient evidence
+
+For cross-call checks, validate every applicable target
+call against an appropriate preceding source call.
+
+Document the difference between checking observed agent
+behaviour and enforcing permissions at runtime.
+
+==================================================
+8. REPORTING
+==================================================
+
+Provide structured evaluation reports.
+
+Example:
+
+AgentStepCheck — Evaluation Report
+
+Agent: customer-support
+Events: 12
+Rules: 5
+
+PASS  Required tool get_order was called
+PASS  Forbidden tool delete_customer was not called
+FAIL  Duplicate refund detected for order ORD-123
+PASS  Token usage within configured limit
+FAIL  Refund executed without matching approval
+
+Summary:
+Passed: 3
+Failed: 2
+Insufficient evidence: 0
+
+Each failure should contain:
+
+- Rule name.
+- Human-readable explanation.
+- Relevant event index or ID.
+- Expected value.
+- Actual value.
+- Stable error code.
+
+Support JSON output for machine-readable reports.
+
+Avoid exposing sensitive arguments in reports by default.
+Provide configurable redaction where appropriate.
+
+==================================================
+9. CLI — AFTER COMPLETING THE CORE LIBRARY
+==================================================
+
+Create a CLI binary named agentstepcheck.
+
+Example commands:
+
+agentstepcheck check trace.json --rules rules.yaml
+
+agentstepcheck check traces/ --rules rules.yaml
+
+agentstepcheck check trace.json --rules rules.yaml --format json
+
+agentstepcheck validate trace.json
+
+agentstepcheck init
+
+Example rules.yaml:
+
+version: "1.0"
+
+rules:
+  - called:
+      tool: get_order
+
+  - never_called:
+      tool: delete_customer
+
+  - before:
+      first: get_order
+      second: refund
+
+  - unique_by:
+      tool: refund
+      field: /order_id
+
+  - max_calls:
+      limit: 20
+
+  - max_tokens:
+      limit: 5000
+
+CLI exit codes:
+
+0 = All checks passed.
+1 = Behavioural violations or insufficient evidence.
+2 = Invalid input, configuration or execution error.
+
+Make the CLI suitable for GitHub Actions and other
+CI/CD systems.
+
+==================================================
+10. TESTING REQUIREMENTS
+==================================================
+
+Write comprehensive unit and integration tests.
+
+Include realistic fixtures for:
+
+- Customer support agents.
+- Email agents.
+- Travel booking agents.
+- Coding assistants.
+- Shopping agents.
+
+Include both passing and failing examples.
+
+Test malformed JSON, missing fields, duplicate events,
+large traces and incorrect execution order.
+
+Include tests proving that unrelated approvals cannot
+authorise different actions.
+
+Ensure every rule has positive, negative and relevant
+edge-case tests.
+
+Run:
+
+cargo fmt --all -- --check
+
+cargo clippy --workspace --all-targets --all-features \
+    -- -D warnings
+
+cargo test --workspace --all-features
+
+cargo doc --workspace --no-deps
+
+Fix all errors and warnings.
+
+==================================================
+11. ENGINEERING STANDARDS
+==================================================
+
+- Follow idiomatic Rust conventions.
+- Forbid unsafe code.
+- Avoid unnecessary cloning.
+- Prefer borrowed references where appropriate.
+- Use enums instead of magic strings internally.
+- Use typed errors.
+- Avoid unwrap() and expect() in production evaluation
+  code unless genuinely justified.
+- Keep assertion panics separate from the evaluation engine.
+- Document public APIs with Rustdoc.
+- Include working documentation examples.
+- Keep the core library independent of the CLI.
+- Do not require Tokio.
+- Do not add a web server or database.
+- Do not introduce external API dependencies.
+- Keep evaluation deterministic.
+- Target linear-time evaluation per simple rule where
+  practical.
+- Do not claim performance improvements without benchmarks.
+
+==================================================
+12. OPEN-SOURCE READINESS
+==================================================
+
+Create a professional README containing:
+
+- Project description.
+- Example use cases.
+- Installation instructions.
+- Quick start.
+- Rust API examples.
+- CLI examples.
+- JSON trace specification.
+- YAML rule specification.
+- Available assertions.
+- CI/CD integration example.
+- Limitations.
+- Roadmap.
+- Contribution guidelines.
+- Licence information.
+
+Prepare Cargo.toml metadata for crates.io publishing.
+
+Use MIT OR Apache-2.0 licensing.
+
+Create GitHub Actions workflows for:
+
+- Formatting.
+- Clippy.
+- Unit tests.
+- Documentation tests.
+- Linux, Windows and macOS compatibility.
+
+Check whether the chosen crate name is available if
+network access permits.
+
+Do not invent repository URLs, author names or
+benchmark results.
+
+Do not publish to crates.io or push to GitHub without
+explicit permission.
+
+==================================================
+13. FUTURE ROADMAP — DO NOT IMPLEMENT YET
+==================================================
+
+Keep the architecture open to future support for:
+
+- Rig framework integration.
+- OpenTelemetry trace import.
+- Python bindings using PyO3.
+- JavaScript bindings using WebAssembly.
+- JUnit XML reports.
+- Trace comparison.
+- Custom user-defined rule implementations.
+- Agent regression testing.
+- Streaming trace evaluation.
+
+Avoid implementing these features prematurely.
+
+==================================================
+14. EXECUTION PLAN
+==================================================
+
+Work incrementally.
+
+Phase 1:
+Inspect the repository and create the project structure.
+
+Phase 2:
+Implement trace models, parsing and validation.
+
+Phase 3:
+Implement the core assertions and evaluation engine.
+
+Phase 4:
+Implement structured failure reports.
+
+Phase 5:
+Write tests, fixtures and documentation.
+
+Phase 6:
+Run formatting, linting, tests and documentation builds.
+Fix all issues.
+
+Complete phases 1–6 first.
+
+Prioritise a small, reliable, usable version 0.1.0.
+
+Leave advanced behavioural rules and the CLI for
+subsequent development iterations.
+
+At completion, provide:
+
+1. Summary of implemented features.
+2. Project directory structure.
+3. Instructions to build and run the project.
+4. Example usage.
+5. Test results.
+6. Known limitations.
+7. Recommended next development steps.
+
+Start implementing the project now. Do not stop after
+providing a design or implementation plan.

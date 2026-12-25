@@ -1,0 +1,19 @@
+[package]
+name = "agentstepcheck"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Deterministic local tests for AI agent tool calls, arguments, execution order and budgets"
+repository = "https://github.com/SudathTennakoon/agentstepcheck"
+documentation = "https://docs.rs/agentstepcheck"
+readme = "../../README.md"
+keywords = ["agent", "testing", "traces", "assertions", "ai"]
+categories = ["development-tools::testing"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+[lints]
+workspace = true

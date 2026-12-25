@@ -1,0 +1,30 @@
+{
+  "version": "1.0",
+  "agent": "travel",
+  "events": [
+    {
+      "type": "tool_call",
+      "id": "t2",
+      "tool": "book_flight",
+      "args": {
+        "flight": "EX220",
+        "passengers": [
+          {
+            "seat": "11A"
+          }
+        ]
+      },
+      "success": true
+    },
+    {
+      "type": "tool_call",
+      "id": "t1",
+      "tool": "search_flights",
+      "args": {
+        "from": "LHR",
+        "to": "AMS"
+      },
+      "success": true
+    }
+  ]
+}

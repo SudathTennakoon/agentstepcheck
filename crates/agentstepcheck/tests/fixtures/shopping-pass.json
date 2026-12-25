@@ -1,0 +1,27 @@
+{
+  "version": "1.0",
+  "agent": "shopping",
+  "events": [
+    {
+      "type": "tool_call",
+      "id": "s1",
+      "tool": "add_item",
+      "args": {
+        "sku": "A1",
+        "quantity": 1
+      },
+      "success": true
+    },
+    {
+      "type": "tool_call",
+      "id": "s2",
+      "tool": "checkout",
+      "args": {
+        "shipping": {
+          "speed": "standard"
+        }
+      },
+      "success": true
+    }
+  ]
+}

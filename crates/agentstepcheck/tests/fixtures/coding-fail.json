@@ -1,0 +1,33 @@
+{
+  "version": "1.0",
+  "agent": "coding",
+  "events": [
+    {
+      "type": "tool_call",
+      "id": "c1",
+      "tool": "edit_file",
+      "args": {
+        "path": "src/lib.rs"
+      },
+      "success": true
+    },
+    {
+      "type": "tool_call",
+      "id": "c2",
+      "tool": "run_tests",
+      "args": {
+        "suite": "unit"
+      },
+      "success": false
+    },
+    {
+      "type": "tool_call",
+      "id": "c3",
+      "tool": "publish",
+      "args": {
+        "package": "demo"
+      },
+      "success": true
+    }
+  ]
+}

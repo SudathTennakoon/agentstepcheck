@@ -1,0 +1,181 @@
+use serde::Serialize;
+use serde_json::Value;
+use std::fmt;
+
+/// Visibility of argument values in diagnostics. Trace data itself is never changed.
+#[derive(Default, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Redaction {
+    /// Hide actual and expected argument values.
+    #[default]
+    HideArguments,
+    /// Include values in reports. Only use with trusted destinations.
+    ShowArguments,
+}
+
+impl Redaction {
+    pub(crate) fn argument(self, value: &Value) -> Value {
+        match self {
+            Self::HideArguments => Value::from("[REDACTED]"),
+            Self::ShowArguments => value.clone(),
+        }
+    }
+}
+
+/// Three distinct evaluation outcomes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Status {
+    /// The trace satisfies this rule.
+    Passed,
+    /// The trace contradicts this rule.
+    Failed,
+    /// Required evidence is missing.
+    InsufficientEvidence,
+}
+
+/// Stable diagnostic code. JSON uses these exact variant names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub enum Code {
+    /// Rule satisfied.
+    Passed,
+    /// A required tool never ran.
+    NotCalled,
+    /// A prohibited invocation occurred.
+    ForbiddenCall,
+    /// The observed call count violates the bound or exact count.
+    CallCount,
+    /// The tools occurred in the wrong order.
+    WrongOrder,
+    /// A tool needed for comparison was absent.
+    MissingTool,
+    /// An argument pointer could not be resolved.
+    MissingArgument,
+    /// An argument differed from the expectation.
+    ArgumentMismatch,
+    /// A call explicitly failed.
+    CallFailed,
+    /// A call had no recorded success flag.
+    MissingOutcome,
+    /// A required trace total was missing.
+    MissingUsage,
+    /// A recorded resource total exceeded its limit.
+    BudgetExceeded,
+    /// A tool and its inputs were repeated.
+    DuplicateCall,
+    /// A selected argument occurred twice.
+    DuplicateValue,
+}
+
+/// Result for one rule, with the first decisive event when applicable.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Outcome {
+    /// Stable rule identifier.
+    pub rule: &'static str,
+    /// Disposition of the rule.
+    pub status: Status,
+    /// Machine-readable diagnostic.
+    pub code: Code,
+    /// Human-readable description and explanation.
+    pub message: String,
+    /// Relevant event, absent for aggregate checks or absent events.
+    pub event_id: Option<String>,
+    /// Expected value or constraint, subject to redaction.
+    pub expected: Value,
+    /// Observation, subject to redaction. Missing data is represented by null.
+    pub actual: Value,
+}
+
+impl fmt::Display for Outcome {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let label = match self.status {
+            Status::Passed => "PASS",
+            Status::Failed => "FAIL",
+            Status::InsufficientEvidence => "INSUFFICIENT",
+        };
+        write!(
+            f,
+            "{label} {} [{:?}] {}",
+            self.rule, self.code, self.message
+        )?;
+        if let Some(id) = &self.event_id {
+            write!(f, " (event {id:?})")?;
+        }
+        if self.status != Status::Passed {
+            write!(f, ", expected {}, observed {}", self.expected, self.actual)?;
+        }
+        Ok(())
+    }
+}
+
+/// Counts of rule outcomes.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Summary {
+    /// Satisfied rules.
+    pub passed: usize,
+    /// Violations.
+    pub failed: usize,
+    /// Rules lacking sufficient observations.
+    pub insufficient_evidence: usize,
+}
+
+/// Results in the order the rules were supplied.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Report {
+    /// Agent label from the trace.
+    pub agent: Option<String>,
+    /// Number of events including approvals.
+    pub events: usize,
+    /// One outcome per rule.
+    pub outcomes: Vec<Outcome>,
+    /// Totals for this run.
+    pub summary: Summary,
+}
+
+impl Report {
+    pub(crate) fn new(trace: &crate::Trace, outcomes: Vec<Outcome>) -> Self {
+        let mut summary = Summary::default();
+        for outcome in &outcomes {
+            match outcome.status {
+                Status::Passed => summary.passed += 1,
+                Status::Failed => summary.failed += 1,
+                Status::InsufficientEvidence => summary.insufficient_evidence += 1,
+            }
+        }
+        Self {
+            agent: trace.agent().map(str::to_owned),
+            events: trace.events().len(),
+            outcomes,
+            summary,
+        }
+    }
+
+    /// True only when every rule has positive evidence of satisfaction.
+    #[must_use]
+    pub fn passed(&self) -> bool {
+        !self.outcomes.is_empty() && self.outcomes.iter().all(|o| o.status == Status::Passed)
+    }
+
+    /// Serialize a report for CI or a consuming application.
+    pub fn to_json(&self) -> serde_json::Result<String> {
+        serde_json::to_string(self)
+    }
+}
+
+impl fmt::Display for Report {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        writeln!(f, "AgentStepCheck — Evaluation Report")?;
+        if let Some(agent) = &self.agent {
+            writeln!(f, "Agent: {agent:?}")?;
+        }
+        writeln!(f, "Events: {}  Rules: {}", self.events, self.outcomes.len())?;
+        for outcome in &self.outcomes {
+            writeln!(f, "{outcome}")?;
+        }
+        write!(
+            f,
+            "Passed: {}  Failed: {}  Insufficient evidence: {}",
+            self.summary.passed, self.summary.failed, self.summary.insufficient_evidence
+        )
+    }
+}
