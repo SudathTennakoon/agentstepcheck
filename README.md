@@ -4,16 +4,14 @@
 
 AgentStepCheck checks recorded AI agent behaviour against 22 deterministic rules and compares new recordings with a baseline. Catch duplicate refunds, missing approvals, new tool failures and budget increases. Evaluation runs locally without a model, API keys, network access, database or async runtime.
 
-**Version 0.3.1 is available on crates.io.** The library and CLI support [regression testing](#regression-testing), JUnit XML reports and selective field redaction.
-
-The [0.4.0 development checkout](#custom-rules-and-integrations) adds custom Rust rules and offline imports from OpenTelemetry and Rig. The published installation commands below install 0.3.1.
+**New in 0.4.0** — Combine your own Rust checks with the built-in rules and [import recordings from OpenTelemetry or Rig](#custom-rules-and-integrations). Existing schema 1.0 traces and YAML policies work unchanged.
 
 ## Choose a crate
 
 | If you want to… | Crate | Published version | Quick start |
 | --- | --- | --- | --- |
-| Write assertions in Rust tests or build a reporting app | [`agentstepcheck`](https://crates.io/crates/agentstepcheck/0.3.1) | **0.3.1** | [Rust library](#rust-library) |
-| Check and compare JSON traces from a terminal or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli/0.3.1) | **0.3.1** | [Command line](#command-line) |
+| Write assertions in Rust tests or build a reporting app | [`agentstepcheck`](https://crates.io/crates/agentstepcheck/0.4.0) | **0.4.0** | [Rust library](#rust-library) |
+| Check and compare JSON traces from a terminal or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli/0.4.0) | **0.4.0** | [Command line](#command-line) |
 
 **Install only the crate you need.** The CLI includes the library. Run `agentstepcheck` in a shell or import `use agentstepcheck::Trace;` in Rust.
 
@@ -24,24 +22,24 @@ With stable Rust and Cargo installed, choose the command for your workflow.
 **Rust tests** — run this in the project that will use the library.
 
 ```sh
-cargo add agentstepcheck@0.3.1 --dev
+cargo add agentstepcheck@0.4.0 --dev
 ```
 
 This adds the following entry to `Cargo.toml`. For an application that evaluates traces at runtime, omit `--dev` and use `[dependencies]`.
 
 ```toml
 [dev-dependencies]
-agentstepcheck = "0.3.1"
+agentstepcheck = "0.4.0"
 ```
 
 **Command line** — run this from any directory. Make sure Cargo’s bin directory is on your `PATH`.
 
 ```sh
-cargo install agentstepcheck-cli --version 0.3.1 --locked
+cargo install agentstepcheck-cli --version 0.4.0 --locked
 agentstepcheck --version
 ```
 
-The version command prints `agentstepcheck 0.3.1`.
+The version command prints `agentstepcheck 0.4.0`. The CLI includes OpenTelemetry import. For Rig recordings, add `--features rig` to the install command.
 
 ## Example trace
 
@@ -106,11 +104,11 @@ For a directory of recordings, run `agentstepcheck check traces/ --rules refund.
 
 | Exit code | Meaning |
 | --- | --- |
-| `0` | All checks passed, the trace validated or initialization succeeded |
+| `0` | All checks passed, the trace validated or the file was created |
 | `1` | A rule failed or had insufficient evidence |
 | `2` | Invalid input, configuration or execution error |
 
-See the [CLI reference](https://github.com/SudathTennakoon/agentstepcheck/blob/main/crates/agentstepcheck-cli/README.md) and [YAML example covering all 22 rules](https://github.com/SudathTennakoon/agentstepcheck/blob/main/crates/agentstepcheck-cli/examples/rules.yaml).
+See the [CLI reference](https://crates.io/crates/agentstepcheck-cli/0.4.0) and [YAML example covering all 22 rules](https://github.com/SudathTennakoon/agentstepcheck/blob/main/crates/agentstepcheck-cli/examples/rules.yaml).
 
 ## Regression testing
 
@@ -171,7 +169,7 @@ cargo test --test refund
 
 These assertions check the same four conditions as `refund.yaml`. For an in-memory recording, use `Trace::from_json(json)` or construct events with `Trace::new(vec![Event::ToolCall(call)])`. All three paths validate the events. Use `trace.to_json()?` to export the full recording, including sensitive data.
 
-See the [Rust API documentation](https://docs.rs/agentstepcheck/0.3.1/agentstepcheck/) for types and method signatures.
+See the [Rust API documentation](https://docs.rs/agentstepcheck/0.4.0/agentstepcheck/) for types and method signatures.
 
 ### Check a refund against its own order
 
@@ -262,30 +260,21 @@ All attempts count, even failed ones. Pointers are relative to the argument obje
 
 ## Custom rules and integrations
 
-In the 0.4.0 checkout, implement `CustomRule` to check a condition specific to your application. Combine it with built-in rules in a `RuleSet`. A single report includes all outcomes, in order, with the same argument redaction and JSON and JUnit output.
+Implement [`CustomRule`](https://docs.rs/agentstepcheck/0.4.0/agentstepcheck/trait.CustomRule.html) in Rust and combine your checks with built-in rules in a `RuleSet`. Use `Trace::calls()` to inspect attempted calls in order. The [refund example](https://github.com/SudathTennakoon/agentstepcheck/blob/main/crates/agentstepcheck/examples/custom.rs) checks a combined spending cap that two individually approved refunds can exceed. Custom checks share the existing redaction, JSON and JUnit reports.
 
-Try the refund example from the workspace root. Two refunds can each be approved and still exceed a combined cap of 9,000 cents. The example checks a passing baseline, then identifies the first call that takes the candidate over the cap.
+| Recording | Rust library | Installed CLI |
+| --- | --- | --- |
+| [OpenTelemetry GenAI spans](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/extensions.md#opentelemetry-import) | Enable `otlp` and call `Trace::from_otlp_json` | `import-otlp` is included by default |
+| [Rig Core 0.47.2](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/rig.md) | Enable `rig` and call `Trace::from_rig_buffer`, `Trace::from_rig_records` or `Trace::from_rig_json` | Install with `--features rig` to use `import-rig` |
 
-```sh
-cargo run --locked --example custom
-```
-
-For OpenTelemetry, enable the library's `otlp` feature or use the development CLI. These commands convert a local GenAI span export and check the resulting schema 1.0 trace. Choose an unused destination path. The file contains the recorded arguments and results.
-
-```sh
-cargo run --locked -p agentstepcheck-cli -- import-otlp crates/agentstepcheck-cli/examples/otlp/refund.json -o target/refund-trace.json
-cargo run --locked -p agentstepcheck-cli -- check target/refund-trace.json --rules crates/agentstepcheck-cli/examples/otlp/rules.yaml
-```
-
-See [the extension guide](docs/extensions.md) for the custom rule API, supported span attributes, trace selection and missing evidence.
-
-For [Rig Core 0.47.2](docs/rig.md), enable `rig` and call `Trace::from_rig_buffer(&buffer)?` after the run finishes. You can also use `Trace::from_rig_records` or `Trace::from_rig_json`. The example dispatches a local pricing tool and checks its recorded arguments and result without an API key.
+For example, save the [OpenTelemetry export](https://raw.githubusercontent.com/SudathTennakoon/agentstepcheck/main/crates/agentstepcheck-cli/examples/otlp/refund.json) as `refund.json` and its [policy](https://raw.githubusercontent.com/SudathTennakoon/agentstepcheck/main/crates/agentstepcheck-cli/examples/otlp/rules.yaml) as `refund-rules.yaml`. Run the following in the same directory.
 
 ```sh
-cargo run --locked -p agentstepcheck --features rig --example rig
-cargo run --locked -p agentstepcheck-cli --features rig -- import-rig crates/agentstepcheck-cli/examples/rig/quote.json -o target/quote-trace.json
-cargo run --locked -p agentstepcheck-cli -- check target/quote-trace.json -r crates/agentstepcheck-cli/examples/rig/rules.yaml
+agentstepcheck import-otlp refund.json --output refund-trace.json
+agentstepcheck check refund-trace.json --rules refund-rules.yaml
 ```
+
+All three checks should pass. Both importers write a new schema 1.0 file that works with `validate`, `check` and `compare`. Choose an unused destination and protect the file because it can contain sensitive arguments and results.
 
 ## Build from source
 
@@ -296,6 +285,8 @@ cargo build --locked --workspace
 cargo test --locked --workspace --all-features
 cargo run --locked --example refund
 cargo run --locked --example audit
+cargo run --locked --example custom
+cargo run --locked -p agentstepcheck --features rig --example rig
 cargo bench --locked -p agentstepcheck --bench traces
 cargo run --locked -p agentstepcheck-cli -- check crates/agentstepcheck-cli/examples/pass.json --rules crates/agentstepcheck-cli/examples/rules.yaml --format json
 cargo doc --locked --workspace --all-features --no-deps
@@ -325,7 +316,7 @@ For a project that stores traces under `traces/` and a policy at `refund.yaml`, 
 
 ```yaml
 - name: Install AgentStepCheck CLI
-  run: cargo install agentstepcheck-cli --version 0.3.1 --locked
+  run: cargo install agentstepcheck-cli --version 0.4.0 --locked
 - name: Check recorded traces
   run: agentstepcheck check traces/ --rules refund.yaml --format json > report.json
 ```
@@ -334,11 +325,11 @@ This repository’s [workflow](https://github.com/SudathTennakoon/agentstepcheck
 
 ## Scope and roadmap
 
-The planned milestones are extensibility and integrations in 0.4.0, Python, JavaScript and TypeScript in 0.5.0, production readiness in 0.6.0 and a stable API in 1.0.0.
+The planned milestones are Python, JavaScript and TypeScript in 0.5.0, production readiness in 0.6.0 and a stable API in 1.0.0.
 
 A recording can only show observed behaviour. AgentStepCheck cannot authorize actions, block tool execution or prove that a trace is complete. Traces are held in memory. Ordering checks do not correlate independent transactions.
 
-Cross-call integer comparisons require an explicit correlation key and operate per target. To catch multiple partial refunds, apply an additional uniqueness rule if appropriate. Aggregating amounts across transactions is outside this version. Rules can be configured through Rust or the CLI’s versioned YAML format.
+Cross-call integer comparisons require an explicit correlation key and operate per target. To catch multiple partial refunds, apply an additional uniqueness rule if appropriate. For a combined cap, implement a custom Rust rule. The CLI’s versioned YAML format supports the 22 built-in rules.
 
 ## Contributing and licence
 

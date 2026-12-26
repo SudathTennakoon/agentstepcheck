@@ -1,11 +1,14 @@
 # Changelog
 
-## 0.4.0 (unreleased)
+## 0.4.0 — 2026-12-26
+
+[`agentstepcheck` 0.4.0](https://crates.io/crates/agentstepcheck/0.4.0) and [`agentstepcheck-cli` 0.4.0](https://crates.io/crates/agentstepcheck-cli/0.4.0) retain trace schema 1.0, YAML policy version 1.0 and all 22 built-in rules.
 
 - Added `CustomRule`, `CustomOutcome` and `RuleSet` for application-specific Rust checks alongside the 22 built-in rules. Mixed reports use the existing redaction, JSON and JUnit support.
 - Exposed `Trace::calls()` for iterating over attempted tool calls in recording order.
-- Added the optional `otlp` feature and CLI `import-otlp` command for offline conversion of GenAI tool spans from OTLP/JSON into schema 1.0 traces. No new dependencies are required.
+- Added offline conversion of OpenTelemetry GenAI tool spans from OTLP/JSON. Enable the library's `otlp` feature or use `import-otlp` in the default CLI. Use `--trace-id` to select one run from an export.
 - Added opt-in `rig` support for Rig Core 0.47.2 in both crates. Import a completed `RecordBuffer`, typed effect records or a saved JSON array. The CLI's `import-rig` command writes a schema 1.0 trace for checking and regression testing.
+- Both import commands require a new output file. They preserve recorded arguments and results, so protect the converted files as well as the originals.
 
 ## 0.3.1 — 2026-12-26
 

@@ -4,16 +4,14 @@
 
 AgentStepCheck checks recorded AI agent behaviour against YAML rules. Use it in a terminal or CI to catch unapproved refunds, repeated actions and budget overruns. Checks run locally and never execute the recorded tools.
 
-**Version 0.3.1 is available on crates.io.** Use [`compare`](#compare-two-runs) to catch regressions between recordings, export [JUnit XML](#junit-and-selective-redaction) for CI and hide selected argument fields in diagnostics.
-
-The 0.4.0 development checkout supports [OpenTelemetry import](#import-opentelemetry-spans) and optional [Rig import](#import-rig-recordings). Both sections use the local source.
+**New in 0.4.0** — Import [OpenTelemetry spans](#import-opentelemetry-spans) or [Rig recordings](#import-rig-recordings) into schema 1.0 traces. Use [`compare`](#compare-two-runs) to catch regressions and export [JUnit XML](#junit-and-selective-redaction) for CI.
 
 ## Choose a crate
 
 | Workflow | Crate | Version | Install |
 | --- | --- | --- | --- |
-| Check and compare JSON traces from a shell or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli/0.3.1) | **0.3.1** | `cargo install agentstepcheck-cli --version 0.3.1 --locked` |
-| Write assertions in Rust tests | [`agentstepcheck`](https://crates.io/crates/agentstepcheck/0.3.1) | **0.3.1** | `cargo add agentstepcheck@0.3.1 --dev` |
+| Check and compare JSON traces from a shell or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli/0.4.0) | **0.4.0** | `cargo install agentstepcheck-cli --version 0.4.0 --locked` |
+| Write assertions in Rust tests | [`agentstepcheck`](https://crates.io/crates/agentstepcheck/0.4.0) | **0.4.0** | `cargo add agentstepcheck@0.4.0 --dev` |
 
 The CLI includes the Rust library and supports all 22 rules. You only need one installation. For Rust examples, see the [library guide](https://github.com/SudathTennakoon/agentstepcheck#rust-library).
 
@@ -22,11 +20,15 @@ The CLI includes the Rust library and supports all 22 rules. You only need one i
 With stable Rust and Cargo installed, run the following from any directory. Make sure Cargo’s bin directory is on your `PATH`.
 
 ```sh
-cargo install agentstepcheck-cli --version 0.3.1 --locked
+cargo install agentstepcheck-cli --version 0.4.0 --locked
 agentstepcheck --version
 ```
 
-The package is named `agentstepcheck-cli`. The installed command prints `agentstepcheck 0.3.1`.
+The package is named `agentstepcheck-cli`. The installed command prints `agentstepcheck 0.4.0`. OpenTelemetry import is included by default. To include Rig import, use the following install command.
+
+```sh
+cargo install agentstepcheck-cli --version 0.4.0 --locked --features rig
+```
 
 ## Check a refund
 
@@ -105,6 +107,8 @@ agentstepcheck check traces/ --rules rules.yaml --format json
 - **validate** checks one trace’s schema, field types and unique IDs. It does not evaluate rules. Use `--format json` for metadata without event contents.
 - **check** takes a file or directory. `--rules` (short `-r`) defaults to `rules.yaml` in the current directory. `--format` accepts `text` (default), `json` or `junit`.
 - **compare** takes the baseline file first and the candidate file second. Use `--config` (short `-c`) for an optional regression policy and the same output formats as `check`.
+- **import-otlp** converts a local GenAI span export. Use `--trace-id` to select one run.
+- **import-rig** converts an array of recorded Rig effects. This command requires the `rig` feature.
 - **Directory checks** process top-level regular `.json` files, case-insensitively, in sorted path order. Subdirectories and symbolic links in the directory are skipped. Invalid traces are reported alongside valid results. Each file is evaluated independently. An empty directory is an error.
 
 ## Compare two runs
@@ -138,29 +142,29 @@ JSON includes baseline and candidate agent labels, per-tool counts, `new_tools`,
 
 ## Import OpenTelemetry spans
 
-From the repository root, use the development CLI to convert a local OTLP/JSON export into a new AgentStepCheck trace. The sample contains two tool calls in reverse export order. Import sorts them by start time. All three checks should pass.
+Save the [sample OTLP/JSON export](https://raw.githubusercontent.com/SudathTennakoon/agentstepcheck/main/crates/agentstepcheck-cli/examples/otlp/refund.json) as `refund.json` and its [policy](https://raw.githubusercontent.com/SudathTennakoon/agentstepcheck/main/crates/agentstepcheck-cli/examples/otlp/rules.yaml) as `refund-rules.yaml`. Run the installed CLI in that directory. Import sorts the two calls by start time. All three checks should pass.
 
 ```sh
-cargo run --locked -p agentstepcheck-cli -- import-otlp crates/agentstepcheck-cli/examples/otlp/refund.json --output target/refund-trace.json
-cargo run --locked -p agentstepcheck-cli -- check target/refund-trace.json -r crates/agentstepcheck-cli/examples/otlp/rules.yaml
+agentstepcheck import-otlp refund.json --output refund-trace.json
+agentstepcheck check refund-trace.json --rules refund-rules.yaml
 ```
 
 Use `--trace-id` with a 32-digit hexadecimal ID when the export contains tool spans from several traces. Each `execute_tool` span needs a tool name, recorded arguments, trace and span IDs, and a start timestamp. Missing status remains unknown unless an error is recorded. The importer leaves approvals and whole-run usage absent.
 
-**Protect the output file.** `--output` (short `-o`) writes the complete tool arguments and results. The command refuses to overwrite a file and returns exit code 2 for an invalid export or destination. Report redaction applies when checking the converted file. See [the import mapping](../../docs/extensions.md#opentelemetry-import) for details.
+**Protect the output file.** `--output` (short `-o`) writes the complete tool arguments and results. The command refuses to overwrite a file and returns exit code 2 for an invalid export or destination. Report redaction applies when checking the converted file. See [the import mapping](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/extensions.md#opentelemetry-import) for details.
 
 Custom rules run inside Rust applications. YAML continues to accept only built-in checks.
 
 ## Import Rig recordings
 
-Enable `rig` to import one JSON array saved from a completed Rig Core 0.47.2 `RecordBuffer`. Run these commands from the workspace root with a fresh destination path.
+[Install the CLI](#install-the-cli) with `--features rig` to import one JSON array from a completed Rig Core 0.47.2 `RecordBuffer`. Save the [sample recording](https://raw.githubusercontent.com/SudathTennakoon/agentstepcheck/main/crates/agentstepcheck-cli/examples/rig/quote.json) as `quote.json` and its [policy](https://raw.githubusercontent.com/SudathTennakoon/agentstepcheck/main/crates/agentstepcheck-cli/examples/rig/rules.yaml) as `quote-rules.yaml`. Run these commands in the same directory.
 
 ```sh
-cargo run --locked -p agentstepcheck-cli --features rig -- import-rig crates/agentstepcheck-cli/examples/rig/quote.json --output target/quote-trace.json
-cargo run --locked -p agentstepcheck-cli -- check target/quote-trace.json -r crates/agentstepcheck-cli/examples/rig/rules.yaml --format json
+agentstepcheck import-rig quote.json --output quote-trace.json
+agentstepcheck check quote-trace.json --rules quote-rules.yaml --format json
 ```
 
-The sample passes three checks. The converted schema 1.0 trace works with `validate`, `check` and `compare` in a default build. The importer refuses to overwrite a file and exits with code 2 on invalid input. Keep both files private. They may contain full arguments and results. See [the Rig guide](../../docs/rig.md) for capture, ordering, skipped calls and incomplete usage.
+The sample passes three checks. The converted schema 1.0 trace works with `validate`, `check` and `compare` in a default build. The importer refuses to overwrite a file and exits with code 2 on invalid input. Keep both files private. They may contain full arguments and results. See [the Rig guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/rig.md) for capture, ordering, skipped calls and incomplete usage.
 
 ## Rule file version 1.0
 
@@ -201,7 +205,7 @@ Fields use JSON Pointer syntax. For example, `/items/0/id` selects the first ite
 
 | Exit | Meaning |
 | --- | --- |
-| 0 | All rules passed, the trace validated or initialization succeeded |
+| 0 | All rules passed, the trace validated or the file was created |
 | 1 | At least one violation or insufficient evidence |
 | 2 | Invalid input, invalid configuration, command usage or execution error |
 
@@ -230,7 +234,7 @@ Directory reports contain `reports` (one single-file report per valid trace), `e
 
 ```yaml
 - name: Install AgentStepCheck CLI
-  run: cargo install agentstepcheck-cli --version 0.3.1 --locked
+  run: cargo install agentstepcheck-cli --version 0.4.0 --locked
 - name: Check recorded traces
   run: agentstepcheck check traces/ --rules rules.yaml --format json > report.json
 ```
