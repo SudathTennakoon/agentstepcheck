@@ -4,14 +4,14 @@
 
 AgentStepCheck checks recorded AI agent behaviour against 22 deterministic rules and compares new recordings with a baseline. Catch duplicate refunds, missing approvals, new tool failures and budget increases. Evaluation runs locally without a model, API keys, network access, database or async runtime.
 
-**0.3.0 is in development in this checkout for both crates.** To try [regression testing](#regression-testing), JUnit or selective redaction, [build from source](#build-from-source). The installation commands below cover the published releases.
+**Version 0.3.0 is available on crates.io** for both the library and CLI. This release adds [regression testing](#regression-testing), JUnit XML reports and selective field redaction.
 
 ## Choose a crate
 
 | If you want to… | Crate | Published version | Quick start |
 | --- | --- | --- | --- |
-| Write assertions in Rust tests or build a reporting app | [`agentstepcheck`](https://crates.io/crates/agentstepcheck) | **0.2.1** | [Rust library](#rust-library) |
-| Check JSON traces from a terminal or CI using YAML rules | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli) | **0.1.1** | [Command line](#command-line) |
+| Write assertions in Rust tests or build a reporting app | [`agentstepcheck`](https://crates.io/crates/agentstepcheck/0.3.0) | **0.3.0** | [Rust library](#rust-library) |
+| Check and compare JSON traces from a terminal or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli/0.3.0) | **0.3.0** | [Command line](#command-line) |
 
 **Install only the crate you need.** The CLI includes the library. Run `agentstepcheck` in a shell or import `use agentstepcheck::Trace;` in Rust.
 
@@ -22,24 +22,24 @@ With stable Rust and Cargo installed, choose the command for your workflow.
 **Rust tests** — run this in the project that will use the library.
 
 ```sh
-cargo add agentstepcheck@0.2.1 --dev
+cargo add agentstepcheck@0.3.0 --dev
 ```
 
 This adds the following entry to `Cargo.toml`. For an application that evaluates traces at runtime, omit `--dev` and use `[dependencies]`.
 
 ```toml
 [dev-dependencies]
-agentstepcheck = "0.2.1"
+agentstepcheck = "0.3.0"
 ```
 
 **Command line** — run this from any directory. Make sure Cargo’s bin directory is on your `PATH`.
 
 ```sh
-cargo install agentstepcheck-cli
+cargo install agentstepcheck-cli --version 0.3.0 --locked
 agentstepcheck --version
 ```
 
-The version command prints `agentstepcheck 0.1.1`. To install that exact CLI release in CI, use `cargo install agentstepcheck-cli --version 0.1.1 --locked`.
+The version command prints `agentstepcheck 0.3.0`.
 
 ## Example trace
 
@@ -112,15 +112,15 @@ See the [CLI reference](https://github.com/SudathTennakoon/agentstepcheck/blob/m
 
 ## Regression testing
 
-With the 0.3.0 checkout, compare the bundled refund recordings from the repository root.
+Save [pass.json](https://raw.githubusercontent.com/SudathTennakoon/agentstepcheck/main/crates/agentstepcheck-cli/examples/pass.json), [fail.json](https://raw.githubusercontent.com/SudathTennakoon/agentstepcheck/main/crates/agentstepcheck-cli/examples/fail.json) and [regression.yaml](https://raw.githubusercontent.com/SudathTennakoon/agentstepcheck/main/crates/agentstepcheck-cli/examples/regression.yaml) in the same directory. Run the installed CLI there.
 
 ```sh
-cargo run --locked -p agentstepcheck-cli -- compare crates/agentstepcheck-cli/examples/pass.json crates/agentstepcheck-cli/examples/fail.json --config crates/agentstepcheck-cli/examples/regression.yaml --format json
+agentstepcheck compare pass.json fail.json --config regression.yaml --format json
 ```
 
 The first recording is the baseline. This example deliberately exits with code 1. The candidate uses 4,800 additional tokens, takes 101 ms longer, makes two extra calls and records three failed refunds. The policy allows 100 additional tokens, 100 ms and zero extra calls. The cost increase of one micro and the unchanged tool set pass.
 
-Use the same policy in a Rust test with a local path dependency.
+To use the same policy in a Rust test, [add the library](#installation) and place your own `baseline.json` and `candidate.json` in the project root. Both recordings need input and output token counts, cost and duration.
 
 ```rust
 use agentstepcheck::{RegressionPolicy, Trace};
@@ -169,7 +169,7 @@ cargo test --test refund
 
 These assertions check the same four conditions as `refund.yaml`. For an in-memory recording, use `Trace::from_json(json)` or construct events with `Trace::new(vec![Event::ToolCall(call)])`. All three paths validate the events. Use `trace.to_json()?` to export the full recording, including sensitive data.
 
-See the [Rust API documentation](https://docs.rs/agentstepcheck/0.2.1/agentstepcheck/) for types and method signatures.
+See the [Rust API documentation](https://docs.rs/agentstepcheck/0.3.0/agentstepcheck/) for types and method signatures.
 
 ### Check a refund against its own order
 
@@ -296,7 +296,7 @@ For a project that stores traces under `traces/` and a policy at `refund.yaml`, 
 
 ```yaml
 - name: Install AgentStepCheck CLI
-  run: cargo install agentstepcheck-cli --version 0.1.1 --locked
+  run: cargo install agentstepcheck-cli --version 0.3.0 --locked
 - name: Check recorded traces
   run: agentstepcheck check traces/ --rules refund.yaml --format json > report.json
 ```

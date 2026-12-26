@@ -4,14 +4,14 @@
 
 AgentStepCheck checks recorded AI agent behaviour against YAML rules. Use it in a terminal or CI to catch unapproved refunds, repeated actions and budget overruns. Checks run locally and never execute the recorded tools.
 
-**0.3.0 is in development for both crates.** [Build from source](#build-from-source) for `compare`, JUnit XML and selective field redaction. The following table lists the published releases.
+**Version 0.3.0 is available on crates.io.** Use [`compare`](#compare-two-runs) to catch regressions between recordings, export [JUnit XML](#junit-and-selective-redaction) for CI and hide selected argument fields in diagnostics.
 
 ## Choose a crate
 
 | Workflow | Crate | Version | Install |
 | --- | --- | --- | --- |
-| Check JSON traces from a shell or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli) | **0.1.1** | `cargo install agentstepcheck-cli` |
-| Write assertions in Rust tests | [`agentstepcheck`](https://crates.io/crates/agentstepcheck) | **0.2.1** | `cargo add agentstepcheck@0.2.1 --dev` |
+| Check and compare JSON traces from a shell or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli/0.3.0) | **0.3.0** | `cargo install agentstepcheck-cli --version 0.3.0 --locked` |
+| Write assertions in Rust tests | [`agentstepcheck`](https://crates.io/crates/agentstepcheck/0.3.0) | **0.3.0** | `cargo add agentstepcheck@0.3.0 --dev` |
 
 The CLI includes the Rust library and supports all 22 rules. You only need one installation. For Rust examples, see the [library guide](https://github.com/SudathTennakoon/agentstepcheck#rust-library).
 
@@ -20,11 +20,11 @@ The CLI includes the Rust library and supports all 22 rules. You only need one i
 With stable Rust and Cargo installed, run the following from any directory. Make sure Cargo’s bin directory is on your `PATH`.
 
 ```sh
-cargo install agentstepcheck-cli --version 0.1.1 --locked
+cargo install agentstepcheck-cli --version 0.3.0 --locked
 agentstepcheck --version
 ```
 
-The package is named `agentstepcheck-cli`. The installed command prints `agentstepcheck 0.1.1`.
+The package is named `agentstepcheck-cli`. The installed command prints `agentstepcheck 0.3.0`.
 
 ## Check a refund
 
@@ -52,7 +52,7 @@ Save this recording as `trace.json` in an empty directory. The agent looked up a
       "success": true
     }
   ],
-  "usage": { "input_tokens": 400, "output_tokens": 600 }
+  "usage": { "input_tokens": 400, "output_tokens": 600, "cost_micros": 20000, "duration_ms": 1400 }
 }
 ```
 
@@ -101,13 +101,13 @@ agentstepcheck check traces/ --rules rules.yaml --format json
 
 - **init** writes a customer-support starter file named `rules.yaml` in the current directory. It refuses to overwrite an existing file. Adapt the tool names and limits to your recording.
 - **validate** checks one trace’s schema, field types and unique IDs. It does not evaluate rules. Use `--format json` for metadata without event contents.
-- **check** takes a file or directory. `--rules` (short `-r`) defaults to `rules.yaml` in the current directory. `--format` accepts `text` (default), `json` or `junit` (0.3.0).
-- **compare** (0.3.0) takes two files in baseline, candidate order. Use `--config` (short `-c`) for an optional regression policy and the same output formats as `check`.
+- **check** takes a file or directory. `--rules` (short `-r`) defaults to `rules.yaml` in the current directory. `--format` accepts `text` (default), `json` or `junit`.
+- **compare** takes the baseline file first and the candidate file second. Use `--config` (short `-c`) for an optional regression policy and the same output formats as `check`.
 - **Directory checks** process top-level regular `.json` files, case-insensitively, in sorted path order. Subdirectories and symbolic links in the directory are skipped. Invalid traces are reported alongside valid results. Each file is evaluated independently. An empty directory is an error.
 
 ## Compare two runs
 
-With the 0.3.0 binary, save the following as `regression.yaml`.
+Copy the original [refund recording](#check-a-refund) to both `baseline.json` and `candidate.json`. In `candidate.json`, change `output_tokens` from `600` to `701`. Save this policy as `regression.yaml`.
 
 ```yaml
 version: "1.0"
@@ -126,7 +126,9 @@ agentstepcheck compare baseline.json candidate.json -c regression.yaml --format 
 agentstepcheck compare baseline.json candidate.json -c regression.yaml --format junit > regression.xml
 ```
 
-Without a config file, both `deny_` checks are enabled and increases have no numeric limits. Each limit specifies the largest permitted increase over the baseline in the indicated units. Equality passes. Omit unused limits. Explicit nulls, unknown keys, invalid types, empty mappings and policies disabling every check are errors.
+The first command passes because the default policy checks only for new tools and increased failures. The two commands using `regression.yaml` exit with code 1. The candidate used 101 extra tokens, exceeding the allowance of 100. Change `701` to `700` and all six checks pass.
+
+Each limit specifies the largest permitted increase over the baseline in the indicated units. Omit unused limits. Explicit nulls, unknown keys, invalid types, empty mappings and policies disabling every check are errors.
 
 New tools are case-sensitive. Failure counts are compared separately for each tool. A missing success flag leads to insufficient evidence if it could change the decision. Missing trace-wide totals have the same effect for enabled limits. See the [regression reference](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/regression.md).
 
@@ -200,7 +202,7 @@ Directory reports contain `reports` (one single-file report per valid trace), `e
 
 ```yaml
 - name: Install AgentStepCheck CLI
-  run: cargo install agentstepcheck-cli --version 0.1.1 --locked
+  run: cargo install agentstepcheck-cli --version 0.3.0 --locked
 - name: Check recorded traces
   run: agentstepcheck check traces/ --rules rules.yaml --format json > report.json
 ```
@@ -209,7 +211,7 @@ Reports hide argument values by default. File paths, agent labels, event IDs, to
 
 ### JUnit and selective redaction
 
-With 0.3.0, `check` and `compare` emit one JUnit XML document on standard output. Each outcome is a test case. Violations and insufficient evidence produce failures. An invalid trace in a directory produces an errored test case and exit code 2. A fatal single-file or configuration error goes to standard error.
+Use `--format junit` with `check` or `compare` to write one JUnit XML document to standard output. Each outcome is a test case. Violations and insufficient evidence produce failures. An invalid trace in a directory produces an errored test case and exit code 2. A fatal single-file or configuration error goes to standard error.
 
 ```sh
 agentstepcheck check traces/ --rules rules.yaml --format junit > checks.xml

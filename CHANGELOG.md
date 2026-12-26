@@ -1,8 +1,10 @@
 # Changelog
 
-## 0.3.0 (unreleased)
+## 0.3.0 — 2026-12-26
 
-- Aligned the library and CLI at 0.3.0. Trace schema 1.0 and all 22 existing rules remain supported.
+Published [`agentstepcheck` 0.3.0](https://crates.io/crates/agentstepcheck/0.3.0) and [`agentstepcheck-cli` 0.3.0](https://crates.io/crates/agentstepcheck-cli/0.3.0) on crates.io.
+
+- Preserved trace schema 1.0 and all 22 existing behavioural rules.
 - Added `Trace::compare`, `Trace::assert_no_regressions` and CLI `compare` with YAML policies, per-tool failures, tool changes and limits on increases in tokens, cost, duration and call count.
 - Added JSON comparison reports and JUnit XML for comparisons and rule checks.
 - Added selective JSON Pointer masks with `Redaction::HideFields` and repeatable CLI `--redact`. Arguments remain hidden by default. Rust types storing `Redaction` now need a lifetime, for example `Redaction<'static>` for static masks.
