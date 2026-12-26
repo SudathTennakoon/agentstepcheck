@@ -2,21 +2,89 @@
 
 **Test every step your AI agent takes.**
 
-The `agentstepcheck-cli` package builds the `agentstepcheck` executable. CLI 0.1.0 uses the AgentStepCheck 0.2.0 library and supports all 22 rules. Checking a recording is entirely local. No tools, models or scripts are executed.
+**AgentStepCheck CLI 0.1.1** checks recorded AI agent behaviour against YAML rules. Use it in a terminal or CI to catch unapproved refunds, repeated actions and budget overruns. Checks run locally and never execute the recorded tools.
 
-## Quick start
+## Choose a crate
 
-From the repository root, build the binary and try the bundled examples.
+| Workflow | Crate | Version | Install |
+| --- | --- | --- | --- |
+| Check JSON traces from a shell or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli) | **0.1.1** | `cargo install agentstepcheck-cli` |
+| Write assertions in Rust tests | [`agentstepcheck`](https://crates.io/crates/agentstepcheck) | **0.2.1** | `cargo add agentstepcheck@0.2.1 --dev` |
+
+The crates are versioned independently. The CLI includes the Rust library and supports all 22 rules. You only need one installation. For Rust examples, see the [library guide](https://github.com/SudathTennakoon/agentstepcheck#rust-library).
+
+## Install the CLI
+
+With stable Rust and Cargo installed, run the following from any directory. Make sure Cargo’s bin directory is on your `PATH`.
 
 ```sh
-cargo build --locked --release -p agentstepcheck-cli
-cd crates/agentstepcheck-cli
-cargo run --locked -- validate examples/pass.json
-cargo run --locked -- check examples/pass.json --rules examples/rules.yaml
-cargo run --locked -- check examples/fail.json --rules examples/rules.yaml --format json
+cargo install agentstepcheck-cli --version 0.1.1 --locked
+agentstepcheck --version
 ```
 
-The first check passes 22 rules. The last command deliberately returns 1 for an over-limit refund with mismatched approval and retries. The binary is in the workspace’s `target/release` directory. From this package directory, use `cargo install --locked --path .` to install it in Cargo’s bin directory.
+The package is named `agentstepcheck-cli`. The installed command prints `agentstepcheck 0.1.1`.
+
+## Check a refund
+
+Save this recording as `trace.json` in an empty directory. The agent looked up an order worth 6000 cents and issued an approved refund of 5000 cents.
+
+```json
+{
+  "version": "1.0",
+  "agent": "support",
+  "events": [
+    {
+      "type": "tool_call", "id": "lookup", "tool": "get_order",
+      "args": { "order_id": "42" },
+      "result": { "paid_cents": 6000 },
+      "success": true
+    },
+    {
+      "type": "approval", "id": "approved", "call_id": "pay",
+      "tool": "refund", "decision": "approved",
+      "args": { "order_id": "42", "payment": { "cents": 5000 } }
+    },
+    {
+      "type": "tool_call", "id": "pay", "tool": "refund",
+      "args": { "order_id": "42", "payment": { "cents": 5000 } },
+      "success": true
+    }
+  ],
+  "usage": { "input_tokens": 400, "output_tokens": 600 }
+}
+```
+
+Create a starter policy, validate the trace and run the six starter checks.
+
+```sh
+agentstepcheck init
+agentstepcheck validate trace.json
+agentstepcheck check trace.json --rules rules.yaml
+```
+
+All six checks should pass. To check the approval and refund amount, save the following as `refund.yaml`. The quoted `"1.0"` identifies the data format in both files.
+
+```yaml
+version: "1.0"
+rules:
+  - called: { tool: get_order }
+  - approved: { tool: refund }
+  - no_failed_calls: {}
+  - compare_result:
+      source: get_order
+      source_field: /paid_cents
+      target: refund
+      target_field: /payment/cents
+      source_key: /order_id
+      target_key: /order_id
+      op: le
+```
+
+```sh
+agentstepcheck check trace.json --rules refund.yaml --format json
+```
+
+The JSON summary should show 4 passed, 0 failed and 0 with insufficient evidence. Change only the last event’s `cents` to `5500` and rerun. The refund is still below the order total, but the approval covers only 5000 cents. The CLI reports `ApprovalMismatch` for event `pay` and exits with code 1.
 
 ## Commands
 
@@ -38,23 +106,7 @@ agentstepcheck check traces/ --rules rules.yaml --format json
 
 Provide one YAML document with a quoted version string and a non-empty list. Each list item contains exactly one rule and a mapping of parameters. Write `{}` for parameterless rules. Unknown names, duplicate keys, extra parameters and YAML merge keys are rejected.
 
-```yaml
-version: "1.0"
-rules:
-  - called: { tool: get_order }
-  - approved: { tool: refund }
-  - no_failed_calls: {}
-  - compare_result:
-      source: get_order
-      source_field: /paid_cents
-      target: refund
-      target_field: /payment/cents
-      source_key: /order_id
-      target_key: /order_id
-      op: le
-```
-
-The comparison above requires each refund’s cents to be at most the amount paid on the same order. Only earlier successful lookups can supply results. See [the complete example](examples/rules.yaml) and its [passing](examples/pass.json) and [failing](examples/fail.json) traces.
+The comparison in `refund.yaml` requires each refund’s cents to be at most the amount paid on the same order. Only earlier successful lookups can supply results. See [the complete example](https://github.com/SudathTennakoon/agentstepcheck/blob/main/crates/agentstepcheck-cli/examples/rules.yaml) and its [passing](https://github.com/SudathTennakoon/agentstepcheck/blob/main/crates/agentstepcheck-cli/examples/pass.json) and [failing](https://github.com/SudathTennakoon/agentstepcheck/blob/main/crates/agentstepcheck-cli/examples/fail.json) traces.
 
 | Rule | Parameters | Behaviour |
 | --- | --- | --- |
@@ -117,10 +169,26 @@ Exit 2 takes precedence over exit 1. A completed JSON check writes one document 
 Directory reports contain `reports` (one single-file report per valid trace), `errors` (path and diagnostic for each invalid trace) and `summary` (rule counts summed across valid traces). Use the stable `code` and `status` fields in CI. Save reports outside the input directory so they cannot become trace inputs.
 
 ```yaml
+- name: Install AgentStepCheck CLI
+  run: cargo install agentstepcheck-cli --version 0.1.1 --locked
 - name: Check recorded traces
   run: agentstepcheck check traces/ --rules rules.yaml --format json > report.json
 ```
 
 Reports hide argument values by default. File paths, agent labels, event IDs, tool names, field pointers and counters remain visible. Explicitly showing arguments can expose sensitive data. Source results remain hidden. Approval checks describe recorded decisions and cannot authorize live actions.
+
+## Build from source
+
+From the [repository](https://github.com/SudathTennakoon/agentstepcheck) root, install the local CLI and try the bundled examples.
+
+```sh
+cargo install --locked --path crates/agentstepcheck-cli
+cd crates/agentstepcheck-cli
+agentstepcheck validate examples/pass.json
+agentstepcheck check examples/pass.json --rules examples/rules.yaml
+agentstepcheck check examples/fail.json --rules examples/rules.yaml --format json
+```
+
+The first check passes all 22 rules. The last command deliberately exits with code 1 for an over-limit refund with mismatched approval and retries.
 
 Licensed under MIT OR Apache-2.0.

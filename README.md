@@ -6,12 +6,12 @@ AgentStepCheck checks recorded AI agent behaviour against 22 deterministic rules
 
 ## Choose a crate
 
-| If you want to… | Install | Version | Quick start |
+| If you want to… | Crate | Version | Quick start |
 | --- | --- | --- | --- |
-| Write assertions in Rust tests or build a reporting app | [`agentstepcheck`](https://crates.io/crates/agentstepcheck) | **0.2.0** | [Rust library](#rust-library) |
-| Check JSON traces from a terminal or CI using YAML rules | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli) | **0.1.0** | [Command line](#command-line) |
+| Write assertions in Rust tests or build a reporting app | [`agentstepcheck`](https://crates.io/crates/agentstepcheck) | **0.2.1** | [Rust library](#rust-library) |
+| Check JSON traces from a terminal or CI using YAML rules | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli) | **0.1.1** | [Command line](#command-line) |
 
-The two crates have independent release versions. CLI 0.1.0 uses library 0.2.0 and supports all 22 rules. **Install only the crate you need.** Cargo includes the library when you install the CLI. The executable is named `agentstepcheck`.
+The two crates have independent release versions. CLI 0.1.1 uses library 0.2.1 and supports all 22 rules. **Install only the crate you need.** The CLI includes the library. Run `agentstepcheck` in a shell or import `use agentstepcheck::Trace;` in Rust.
 
 ## Installation
 
@@ -20,14 +20,14 @@ With stable Rust and Cargo installed, choose the command for your workflow.
 **Rust tests** — run this in the project that will use the library.
 
 ```sh
-cargo add agentstepcheck@0.2.0 --dev
+cargo add agentstepcheck@0.2.1 --dev
 ```
 
 This adds the following entry to `Cargo.toml`. For an application that evaluates traces at runtime, omit `--dev` and use `[dependencies]`.
 
 ```toml
 [dev-dependencies]
-agentstepcheck = "0.2.0"
+agentstepcheck = "0.2.1"
 ```
 
 **Command line** — run this from any directory. Make sure Cargo’s bin directory is on your `PATH`.
@@ -37,7 +37,7 @@ cargo install agentstepcheck-cli
 agentstepcheck --version
 ```
 
-The version command prints `agentstepcheck 0.1.0`. To install that exact CLI release in CI, use `cargo install agentstepcheck-cli --version 0.1.0 --locked`.
+The version command prints `agentstepcheck 0.1.1`. To install that exact CLI release in CI, use `cargo install agentstepcheck-cli --version 0.1.1 --locked`.
 
 ## Example trace
 
@@ -106,7 +106,7 @@ For a directory of recordings, run `agentstepcheck check traces/ --rules refund.
 | `1` | A rule failed or had insufficient evidence |
 | `2` | Invalid input, configuration or execution error |
 
-See the [CLI reference](crates/agentstepcheck-cli/README.md) and [YAML example covering all 22 rules](crates/agentstepcheck-cli/examples/rules.yaml).
+See the [CLI reference](https://github.com/SudathTennakoon/agentstepcheck/blob/main/crates/agentstepcheck-cli/README.md) and [YAML example covering all 22 rules](https://github.com/SudathTennakoon/agentstepcheck/blob/main/crates/agentstepcheck-cli/examples/rules.yaml).
 
 ## Rust library
 
@@ -132,7 +132,7 @@ cargo test --test refund
 
 These assertions check the same four conditions as `refund.yaml`. For an in-memory recording, use `Trace::from_json(json)` or construct events with `Trace::new(vec![Event::ToolCall(call)])`. All three paths validate the events. Use `trace.to_json()?` to export the full recording, including sensitive data.
 
-See the [Rust API documentation](https://docs.rs/agentstepcheck/0.2.0/agentstepcheck/) for types and method signatures.
+See the [Rust API documentation](https://docs.rs/agentstepcheck/0.2.1/agentstepcheck/) for types and method signatures.
 
 ### Check a refund against its own order
 
@@ -217,7 +217,7 @@ All counters are unsigned 64-bit integers. Costs are millionths of a consistent 
 | `assert_unique_by_fields(tool, fields)` | Distinct tuples of selected arguments |
 | `assert_no_loops(repetitions, max_period)` | No consecutive identical blocks reaching the specified repetition count |
 
-All attempts count, even failed ones. Pointers are relative to the argument object, for example `/items/0/sku`. See the [rule reference](docs/rules.md) for precise missing-data, null and ordering semantics.
+All attempts count, even failed ones. Pointers are relative to the argument object, for example `/items/0/sku`. See the [rule reference](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/rules.md) for precise missing-data, null and ordering semantics.
 
 ## Build from source
 
@@ -254,12 +254,12 @@ For a project that stores traces under `traces/` and a policy at `refund.yaml`, 
 
 ```yaml
 - name: Install AgentStepCheck CLI
-  run: cargo install agentstepcheck-cli --version 0.1.0 --locked
+  run: cargo install agentstepcheck-cli --version 0.1.1 --locked
 - name: Check recorded traces
   run: agentstepcheck check traces/ --rules refund.yaml --format json > report.json
 ```
 
-This repository’s [workflow](.github/workflows/ci.yml) runs formatting, Clippy, tests, documentation builds and examples on Linux, macOS and Windows.
+This repository’s [workflow](https://github.com/SudathTennakoon/agentstepcheck/blob/main/.github/workflows/ci.yml) runs formatting, Clippy, tests, documentation builds and examples on Linux, macOS and Windows.
 
 ## Scope and roadmap
 
@@ -269,4 +269,4 @@ Cross-call integer comparisons require an explicit correlation key and operate p
 
 ## Contributing and licence
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks and fixture guidelines. Licensed under MIT OR Apache-2.0 at your option. Both licence texts are included.
+See [CONTRIBUTING.md](https://github.com/SudathTennakoon/agentstepcheck/blob/main/CONTRIBUTING.md) for local checks and fixture guidelines. Licensed under MIT OR Apache-2.0 at your option. Both licence texts are included.
