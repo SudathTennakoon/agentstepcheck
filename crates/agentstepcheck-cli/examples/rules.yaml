@@ -1,0 +1,49 @@
+# All 22 rules for the two sample traces.
+version: "1.0"
+rules:
+  - called: { tool: get_order }
+  - never_called: { tool: delete_customer }
+  - call_count: { tool: refund, expected: 1 }
+  - max_calls: { limit: 2 }
+  - min_calls: { limit: 2 }
+  - before: { first: get_order, second: refund }
+  - after: { first: refund, second: get_order }
+  - argument: { tool: refund, field: /payment/currency, expected: USD }
+  - success: { tool: refund }
+  - no_failed_calls: {}
+  - max_tokens: { limit: 5000 }
+  - max_cost_micros: { limit: 20000 }
+  - max_duration_ms: { limit: 1500 }
+  - no_duplicate_calls: {}
+  - unique_by: { tool: refund, field: /order_id }
+  - argument_from:
+      source: get_order
+      source_field: /order_id
+      target: refund
+      target_field: /order_id
+  - result_from:
+      source: get_order
+      source_field: /customer/id
+      target: refund
+      target_field: /customer_id
+      source_key: /order_id
+      target_key: /order_id
+  - compare_argument:
+      source: get_order
+      source_field: /max_cents
+      target: refund
+      target_field: /payment/cents
+      source_key: /order_id
+      target_key: /order_id
+      op: le
+  - compare_result:
+      source: get_order
+      source_field: /paid_cents
+      target: refund
+      target_field: /payment/cents
+      source_key: /order_id
+      target_key: /order_id
+      op: "<="
+  - approved: { tool: refund }
+  - unique_by_fields: { tool: refund, fields: [/order_id, /payment/currency] }
+  - no_loops: { repetitions: 3, max_period: 4 }

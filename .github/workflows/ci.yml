@@ -27,3 +27,5 @@ jobs:
       - run: cargo doc --locked --workspace --no-deps
       - run: cargo run --locked --example refund
       - run: cargo run --locked --example audit
+      - name: Check CLI examples
+        run: cargo run --locked -p agentstepcheck-cli -- check crates/agentstepcheck-cli/examples/pass.json --rules crates/agentstepcheck-cli/examples/rules.yaml --format json

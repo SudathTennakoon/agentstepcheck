@@ -1,5 +1,12 @@
 # Changelog
 
+## CLI 0.1.0
+
+- Added the `agentstepcheck` binary with `init`, `validate` and `check`.
+- Exposed all 22 library rules through versioned YAML with text and JSON reports.
+- Added deterministic directory checks, CI exit codes and opt-in argument visibility.
+- Kept the Rust library at version 0.2.0 with its original dependencies.
+
 ## 0.2.0
 
 - Added argument and result propagation checks with optional correlation keys.

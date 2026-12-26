@@ -9,10 +9,11 @@ cargo test --workspace --all-features
 cargo doc --workspace --no-deps
 cargo run --example refund
 cargo run --example audit
+cargo run --locked -p agentstepcheck-cli -- check crates/agentstepcheck-cli/examples/pass.json --rules crates/agentstepcheck-cli/examples/rules.yaml --format json
 ```
 
 Keep assertions thin and implement behaviour in the non-panicking evaluator. For changes to a rule, cover success, failure and missing evidence where applicable. Document semantics and diagnostic codes in `docs/rules.md`.
 
 Place synthetic recordings in `crates/agentstepcheck/tests/fixtures/` so packaged tests can load them. Never commit credentials or real customer data. Use paired passing and failing cases and include redaction checks for new report fields.
 
-Keep tests independent of model providers and network services. Maintain both copies of each licence so the repository and packaged crate include the same terms.
+Keep tests independent of model providers and network services. Keep the root and both package copies of each licence in sync. Update the CLI rule mapping, command reference and executable tests when the core gains a rule.

@@ -6,7 +6,37 @@ AgentStepCheck 0.2.0 is a Rust library for deterministic tests of recorded agent
 
 Evaluation runs locally with no model, API keys, network access, database, or async runtime. The core depends on `serde`, `serde_json` and `thiserror`.
 
-## Run the examples
+## Command line
+
+The [AgentStepCheck CLI](crates/agentstepcheck-cli/README.md) runs all 22 rules from a YAML file. From the repository root, try the [complete rule set](crates/agentstepcheck-cli/examples/rules.yaml) and the bundled passing trace.
+
+```sh
+cargo run --locked -p agentstepcheck-cli -- check crates/agentstepcheck-cli/examples/pass.json --rules crates/agentstepcheck-cli/examples/rules.yaml --format json
+```
+
+Install the local binary with `cargo install --locked --path crates/agentstepcheck-cli`. With Cargo’s bin directory on PATH, run the following in a directory containing your trace.
+
+```sh
+agentstepcheck init
+agentstepcheck validate trace.json
+agentstepcheck check trace.json --rules rules.yaml
+agentstepcheck check traces/ --rules rules.yaml --format json
+```
+
+`init` creates a starter file without overwriting existing rules. Edit its tool names and limits to fit the agent. A minimal file looks like this.
+
+```yaml
+version: "1.0"
+rules:
+  - called: { tool: get_order }
+  - approved: { tool: refund }
+  - no_failed_calls: {}
+  - max_tokens: { limit: 5000 }
+```
+
+Exit code 0 means success, 1 means violations or insufficient evidence, and 2 means invalid input, configuration or execution errors. The CLI’s Clap and YAML dependencies are separate from the core library.
+
+## Run the Rust examples
 
 From the repository root with current stable Rust and Cargo installed, run
 
@@ -159,7 +189,7 @@ The included workflow also runs formatting, Clippy, doctests, both examples and 
 
 A recording can only show observed behaviour. AgentStepCheck cannot authorize actions, block tool execution or prove that a trace is complete. Traces are held in memory. Ordering checks do not correlate independent transactions.
 
-Cross-call integer comparisons require an explicit correlation key and operate per target. To catch multiple partial refunds, apply an additional uniqueness rule if appropriate. Aggregating amounts across transactions is outside this version. Rules are configured in Rust. The CLI and YAML format remain planned for a later release.
+Cross-call integer comparisons require an explicit correlation key and operate per target. To catch multiple partial refunds, apply an additional uniqueness rule if appropriate. Aggregating amounts across transactions is outside this version. Rules can be configured through Rust or the CLI’s versioned YAML format.
 
 ## Contributing and licence
 

@@ -1,0 +1,57 @@
+{
+  "version": "1.0",
+  "agent": "support",
+  "events": [
+    {
+      "type": "tool_call",
+      "id": "lookup",
+      "tool": "get_order",
+      "args": {
+        "order_id": "ORD-123",
+        "max_cents": 6500
+      },
+      "result": {
+        "customer": {
+          "id": "C-42"
+        },
+        "paid_cents": 6000
+      },
+      "success": true
+    },
+    {
+      "type": "approval",
+      "id": "approved",
+      "tool": "refund",
+      "call_id": "pay",
+      "decision": "approved",
+      "args": {
+        "order_id": "ORD-123",
+        "customer_id": "C-42",
+        "payment": {
+          "currency": "USD",
+          "cents": 5000
+        }
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "pay",
+      "tool": "refund",
+      "args": {
+        "order_id": "ORD-123",
+        "customer_id": "C-42",
+        "payment": {
+          "currency": "USD",
+          "cents": 5000
+        }
+      },
+      "success": true
+    }
+  ],
+  "usage": {
+    "input_tokens": 400,
+    "output_tokens": 600,
+    "cost_micros": 20000,
+    "duration_ms": 1400
+  }
+}

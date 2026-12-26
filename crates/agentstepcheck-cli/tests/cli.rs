@@ -1,0 +1,381 @@
+use serde_json::{Value, json};
+use std::fs;
+use std::path::PathBuf;
+use std::process::{Command, Output};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+const PASS: &str = include_str!("../examples/pass.json");
+const FAIL: &str = include_str!("../examples/fail.json");
+const RULES: &str = include_str!("../examples/rules.yaml");
+const EMPTY: &str = r#"{"version":"1.0","events":[]}"#;
+
+struct Sandbox(PathBuf);
+
+impl Sandbox {
+    fn new() -> Self {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let name = format!(
+            "agentstepcheck test {}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        );
+        let path = std::env::temp_dir().join(name);
+        fs::create_dir(&path).unwrap();
+        Self(path)
+    }
+
+    fn put(&self, file: &str, content: &str) {
+        fs::write(self.0.join(file), content).unwrap();
+    }
+
+    fn run(&self, args: &[&str], code: i32) -> Output {
+        let output = Command::new(env!("CARGO_BIN_EXE_agentstepcheck"))
+            .current_dir(&self.0)
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(code), "{args:?}: {output:?}");
+        output
+    }
+
+    fn check(&self, trace: &str, rules: &str, code: i32) -> Value {
+        self.put("trace.json", trace);
+        self.put("rules.yaml", rules);
+        let result = self.run(&["check", "trace.json", "--format", "json"], code);
+        assert!(result.stderr.is_empty());
+        serde_json::from_slice(&result.stdout).unwrap()
+    }
+}
+
+impl Drop for Sandbox {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn command_help_version_and_usage_errors() {
+    let dir = Sandbox::new();
+    let help = dir.run(&["--help"], 0);
+    let text = String::from_utf8(help.stdout).unwrap();
+    for word in ["check", "validate", "init", "Exit codes"] {
+        assert!(text.contains(word));
+    }
+    let version = dir.run(&["--version"], 0);
+    assert!(
+        String::from_utf8(version.stdout)
+            .unwrap()
+            .contains(env!("CARGO_PKG_VERSION"))
+    );
+    for args in [
+        &[][..],
+        &["check"],
+        &["validate"],
+        &["unknown"],
+        &["check", "x", "--format", "xml"],
+    ] {
+        assert!(!dir.run(args, 2).stderr.is_empty());
+    }
+}
+
+#[test]
+fn init_generates_working_rules_and_cannot_overwrite() {
+    let dir = Sandbox::new();
+    dir.run(&["init"], 0);
+    let path = dir.0.join("rules.yaml");
+    assert_eq!(
+        fs::read_to_string(&path).unwrap(),
+        include_str!("../rules.yaml")
+    );
+    dir.put("trace.json", PASS);
+    let text = String::from_utf8(dir.run(&["check", "trace.json"], 0).stdout).unwrap();
+    assert!(text.contains("Passed: 6"));
+    dir.put("rules.yaml", "keep me");
+    dir.run(&["init"], 2);
+    assert_eq!(fs::read_to_string(&path).unwrap(), "keep me");
+}
+
+#[test]
+fn validate_only_checks_the_schema() {
+    let dir = Sandbox::new();
+    dir.put("trace.json", FAIL);
+    let out = dir.run(&["validate", "trace.json", "--format", "json"], 0);
+    let doc: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(
+        doc,
+        json!({"path":"trace.json","version":"1.0","valid":true,"events":5})
+    );
+    let text = dir.run(&["validate", "trace.json"], 0);
+    assert!(
+        String::from_utf8(text.stdout)
+            .unwrap()
+            .contains("Valid trace")
+    );
+    for input in [
+        "{".into(),
+        EMPTY.replace("1.0", "9.0"),
+        PASS.replace("\"id\": \"pay\"", "\"id\": \"lookup\""),
+    ] {
+        dir.put("broken.json", &input);
+        let output = dir.run(&["validate", "broken.json"], 2);
+        assert!(
+            String::from_utf8(output.stderr)
+                .unwrap()
+                .contains("broken.json")
+        );
+    }
+    dir.run(&["validate", "absent.json"], 2);
+}
+
+#[test]
+fn all_rules_match_the_yaml_order_and_the_core_outcomes() {
+    let dir = Sandbox::new();
+    let passed = dir.check(PASS, RULES, 0);
+    let expected = [
+        "called",
+        "never_called",
+        "call_count",
+        "max_calls",
+        "min_calls",
+        "before",
+        "after",
+        "argument",
+        "success",
+        "no_failed_calls",
+        "max_tokens",
+        "max_cost_micros",
+        "max_duration_ms",
+        "no_duplicate_calls",
+        "unique_by",
+        "argument_from",
+        "result_from",
+        "compare_argument",
+        "compare_result",
+        "approved",
+        "unique_by_fields",
+        "no_loops",
+    ];
+    let outcomes = passed["outcomes"].as_array().unwrap();
+    assert_eq!(
+        outcomes
+            .iter()
+            .map(|o| o["rule"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        expected
+    );
+    assert!(outcomes.iter().all(|o| o["status"] == "passed"));
+    assert_eq!(passed["passed"], true);
+    assert_eq!(
+        passed["summary"],
+        json!({"passed":22,"failed":0,"insufficient_evidence":0})
+    );
+    let failed = dir.check(FAIL, RULES, 1);
+    assert_eq!(failed["passed"], false);
+    assert_eq!(
+        failed["summary"],
+        json!({"passed":6,"failed":16,"insufficient_evidence":0})
+    );
+    for (i, code) in [
+        (2, "CallCount"),
+        (3, "CallCount"),
+        (7, "ArgumentMismatch"),
+        (8, "CallFailed"),
+        (9, "CallFailed"),
+        (10, "BudgetExceeded"),
+        (11, "BudgetExceeded"),
+        (12, "BudgetExceeded"),
+        (13, "DuplicateCall"),
+        (14, "DuplicateValue"),
+        (16, "PropagationMismatch"),
+        (17, "ComparisonFailed"),
+        (18, "ComparisonFailed"),
+        (19, "ApprovalMismatch"),
+        (20, "DuplicateAction"),
+        (21, "LoopDetected"),
+    ] {
+        assert_eq!(failed["outcomes"][i]["code"], code);
+    }
+    assert_eq!(failed["outcomes"][21]["event_id"], "retry-2");
+}
+
+#[test]
+fn presence_order_minimum_and_argument_propagation_failures() {
+    let dir = Sandbox::new();
+    let rules = r#"version: "1.0"
+rules:
+  - called: {tool: missing}
+  - never_called: {tool: refund}
+  - min_calls: {limit: 3}
+  - before: {first: refund, second: get_order}
+  - after: {first: get_order, second: refund}
+  - argument_from: {source: get_order, source_field: /order_id, target: refund, target_field: /customer_id}
+"#;
+    let report = dir.check(PASS, rules, 1);
+    assert_eq!(report["summary"]["failed"], 6);
+    for (i, code) in [
+        "NotCalled",
+        "ForbiddenCall",
+        "CallCount",
+        "WrongOrder",
+        "WrongOrder",
+        "PropagationMismatch",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        assert_eq!(report["outcomes"][i]["code"], code);
+    }
+}
+
+#[test]
+fn insufficient_evidence_alone_is_exit_one() {
+    let dir = Sandbox::new();
+    let report = dir.check(
+        EMPTY,
+        "version: '1.0'\nrules:\n  - max_tokens: {limit: 1}",
+        1,
+    );
+    assert_eq!(
+        report["summary"],
+        json!({"passed":0,"failed":0,"insufficient_evidence":1})
+    );
+    assert_eq!(report["outcomes"][0]["status"], "insufficient_evidence");
+    assert_eq!(report["passed"], false);
+}
+
+#[test]
+fn values_are_redacted_by_default_and_results_stay_hidden() {
+    let dir = Sandbox::new();
+    let redacted = dir.check(FAIL, RULES, 1);
+    let text = String::from_utf8(dir.run(&["check", "trace.json"], 1).stdout).unwrap();
+    for output in [redacted.to_string(), text] {
+        assert!(output.contains("[REDACTED]"));
+        for secret in ["C-42", "C-007", "ORD-123", "USD", "EUR", "7200"] {
+            assert!(!output.contains(secret));
+        }
+    }
+    let detailed = dir.run(
+        &[
+            "check",
+            "trace.json",
+            "--show-arguments",
+            "--format",
+            "json",
+        ],
+        1,
+    );
+    let value: Value = serde_json::from_slice(&detailed.stdout).unwrap();
+    assert_eq!(value["outcomes"][7]["actual"], "EUR");
+    assert_eq!(value["outcomes"][7]["expected"], "USD");
+    assert_eq!(value["outcomes"][16]["expected"], "[REDACTED]");
+    assert!(!value.to_string().contains("C-42"));
+}
+
+#[test]
+fn batch_is_sorted_deterministic_nonrecursive_and_uses_error_precedence() {
+    let dir = Sandbox::new();
+    let folder = dir.0.join("traces");
+    fs::create_dir(&folder).unwrap();
+    fs::create_dir(folder.join("nested")).unwrap();
+    dir.put("custom rules.yml", RULES);
+    dir.put("traces/nested/ignored.json", "{");
+    dir.put("traces/ignored.txt", "{");
+    let args = [
+        "check",
+        "traces",
+        "--rules",
+        "custom rules.yml",
+        "--format",
+        "json",
+    ];
+    dir.run(&args, 2);
+    dir.put("traces/z.JSON", PASS);
+    dir.run(&args, 0);
+    dir.put("traces/a.json", FAIL);
+    let mixed = dir.run(&args, 1);
+    assert_eq!(mixed.stdout, dir.run(&args, 1).stdout);
+    let report: Value = serde_json::from_slice(&mixed.stdout).unwrap();
+    assert_eq!(report["reports"].as_array().unwrap().len(), 2);
+    assert_eq!(report["reports"][0]["passed"], false);
+    assert!(
+        report["reports"][0]["path"]
+            .as_str()
+            .unwrap()
+            .ends_with("a.json")
+    );
+    assert_eq!(report["reports"][1]["passed"], true);
+    assert_eq!(
+        report["summary"],
+        json!({"passed":28,"failed":16,"insufficient_evidence":0})
+    );
+    dir.put("traces/bad.json", "{");
+    let output = dir.run(&args, 2);
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["errors"].as_array().unwrap().len(), 1);
+    assert_eq!(report["reports"].as_array().unwrap().len(), 2);
+    assert!(
+        report["errors"][0]["path"]
+            .as_str()
+            .unwrap()
+            .ends_with("bad.json")
+    );
+    let text = dir.run(&["check", "traces", "-r", "custom rules.yml"], 2);
+    assert!(
+        String::from_utf8(text.stdout)
+            .unwrap()
+            .contains("Invalid files: 1")
+    );
+}
+
+#[test]
+fn yaml_keeps_json_types_pointers_and_large_integers() {
+    let dir = Sandbox::new();
+    let trace = r#"{"version":"1.0","events":[{"type":"tool_call","id":"a","tool":"a","args":{"x/y":[null,true,"001",42,{"v":99}],"enabled":"on"}}],"usage":{"cost_micros":18446744073709551615}}"#;
+    let rules = r#"version: "1.0"
+rules:
+  - argument: {tool: a, field: /x~1y/0, expected: null}
+  - argument: {tool: a, field: /x~1y/1, expected: true}
+  - argument: {tool: a, field: /x~1y/2, expected: "001"}
+  - argument: {tool: a, field: /x~1y/3, expected: 42}
+  - argument: {tool: a, field: /x~1y/4, expected: {v: 99}}
+  - argument: {tool: a, field: /enabled, expected: on}
+  - max_cost_micros: {limit: 18446744073709551615}
+"#;
+    let report = dir.check(trace, rules, 0);
+    assert_eq!(report["summary"]["passed"], 7);
+}
+
+#[test]
+fn missing_and_malformed_inputs_are_execution_errors() {
+    let dir = Sandbox::new();
+    dir.put("trace.json", PASS);
+    dir.run(&["check", "trace.json"], 2);
+    dir.put("rules.yaml", RULES);
+    dir.run(&["check", "missing.json"], 2);
+    dir.put("trace.json",r#"{"version":"1.0","events":[{"type":"tool_call","id":"a","tool":"a","success":"private-value","args":{}}]}"#);
+    let bad = dir.run(&["check", "trace.json"], 2);
+    assert!(
+        !String::from_utf8(bad.stderr)
+            .unwrap()
+            .contains("private-value")
+    );
+    for invalid in [
+        "version: 1.0\nrules: [{called: {tool: x}}]",
+        "version: '1.0'\nrules: []",
+        "version: '1.0'\nrules: [{unknown: {}}]",
+        "version: '1.0'\nrules: [{called: {tool: a, tool: b}}]",
+        "version: '1.0'\nrules: [{max_calls: {limit: private-value}}]",
+        "version: '1.0'\nrules: [{no_loops: {repetitions: 1, max_period: 2}}]",
+        "version: '1.0'\nrules: [{unique_by: {tool: x, field: nope}}]",
+        "version: '1.0'\nrules: [{argument: {tool: x, field: /a, expected: private-value}",
+    ] {
+        dir.put("trace.json", PASS);
+        dir.put("rules.yaml", invalid);
+        let result = dir.run(&["check", "trace.json"], 2);
+        let error = String::from_utf8(result.stderr).unwrap();
+        assert!(
+            !error.is_empty() && !error.contains("private-value"),
+            "{error}"
+        );
+    }
+}

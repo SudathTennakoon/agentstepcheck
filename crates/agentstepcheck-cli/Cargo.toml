@@ -1,0 +1,26 @@
+[package]
+name = "agentstepcheck-cli"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Check recorded AI agent traces against local YAML rules"
+repository = "https://github.com/SudathTennakoon/agentstepcheck"
+keywords = ["agent", "testing", "traces", "cli", "ai"]
+categories = ["command-line-utilities", "development-tools::testing"]
+
+[[bin]]
+name = "agentstepcheck"
+path = "src/main.rs"
+# Rustdoc would overwrite the identically named library's API pages.
+doc = false
+
+[dependencies]
+agentstepcheck = { path = "../agentstepcheck", version = "0.2.0" }
+clap = { version = "4.6", default-features = false, features = ["std", "derive", "help", "usage", "error-context", "suggestions"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde-saphyr = { version = "3.2", default-features = false, features = ["deserialize"] }
+thiserror = "2"
+
+[lints]
+workspace = true

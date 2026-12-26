@@ -1,0 +1,18 @@
+# AgentStepCheck starter rules for a customer support trace.
+# Change the tool names and limits to match your agent.
+version: "1.0"
+rules:
+  - called:
+      tool: get_order
+  - never_called:
+      tool: delete_customer
+  - before:
+      first: get_order
+      second: refund
+  - unique_by:
+      tool: refund
+      field: /order_id
+  - max_calls:
+      limit: 20
+  - max_tokens:
+      limit: 5000
