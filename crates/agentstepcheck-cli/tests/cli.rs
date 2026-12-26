@@ -540,3 +540,151 @@ fn check_redaction_requires_explicit_visibility_and_supports_multiple_paths() {
         assert!(!text.contains("C-007") && !text.contains("7200") && !text.contains("EUR"));
     }
 }
+
+const OTLP: &str = include_str!("../examples/otlp/refund.json");
+const OTLP_RULES: &str = include_str!("../examples/otlp/rules.yaml");
+
+#[test]
+fn import_otlp_creates_a_native_recording_for_check_and_compare() {
+    let dir = Sandbox::new();
+    dir.put("export.json", OTLP);
+    dir.put("rules.yaml", OTLP_RULES);
+    let result = dir.run(&["import-otlp", "export.json", "--output", "run.json"], 0);
+    let text = String::from_utf8(result.stdout).unwrap();
+    assert!(text.contains("2 tool calls"));
+    assert!(!text.contains("A-42"));
+    assert!(result.stderr.is_empty());
+    let file = dir.0.join("run.json");
+    let trace = agentstepcheck::Trace::from_file(&file).unwrap();
+    assert_eq!(trace.calls().next().unwrap().tool, "get_order");
+    dir.run(&["validate", "run.json"], 0);
+    let checked = dir.run(&["check", "run.json", "--format", "json"], 0);
+    let report: Value = serde_json::from_slice(&checked.stdout).unwrap();
+    assert_eq!(report["summary"]["passed"], 3);
+    dir.run(&["compare", "run.json", "run.json"], 0);
+    dir.put("bad.json", &OTLP.replace("500", "700"));
+    dir.run(
+        &[
+            "import-otlp",
+            "bad.json",
+            "-o",
+            "other.json",
+            "--trace-id",
+            "1234567890ABCDEF1234567890ABCDEF",
+        ],
+        0,
+    );
+    let failed = dir.run(&["check", "other.json", "--format", "junit"], 1);
+    let xml = String::from_utf8(failed.stdout).unwrap();
+    assert!(xml.contains("ComparisonFailed"));
+    assert!(!xml.contains("A-42") && !xml.contains("700"));
+}
+
+#[test]
+fn import_otlp_never_overwrites_or_echoes_bad_payloads() {
+    let dir = Sandbox::new();
+    dir.put("in", OTLP);
+    dir.put("out", "keep");
+    dir.run(&["import-otlp", "in", "-o", "out"], 2);
+    assert_eq!(fs::read_to_string(dir.0.join("out")).unwrap(), "keep");
+    dir.run(&["import-otlp", "in", "-o", "in"], 2);
+    assert_eq!(fs::read_to_string(dir.0.join("in")).unwrap(), OTLP);
+    dir.run(
+        &["import-otlp", "in", "-o", "missing", "--trace-id", "bad"],
+        2,
+    );
+    for invalid in [
+        OTLP.replace("stringValue", "private-value"),
+        OTLP.replace("\"code\": 1", "\"code\": \"private-value\""),
+        EMPTY.to_owned(),
+    ] {
+        dir.put("in", &invalid);
+        let result = dir.run(&["import-otlp", "in", "-o", "missing"], 2);
+        assert!(result.stdout.is_empty());
+        let err = String::from_utf8(result.stderr).unwrap();
+        assert!(!err.contains("private-value") && !err.contains("A-42"));
+        assert!(!dir.0.join("missing").exists());
+    }
+}
+
+#[cfg(feature = "rig")]
+const RIG: &str = include_str!("../examples/rig/quote.json");
+
+#[cfg(feature = "rig")]
+#[test]
+fn rig_recording_round_trips_through_the_native_cli_commands() {
+    let dir = Sandbox::new();
+    dir.put("quote.json", RIG);
+    dir.put("rules.yaml", include_str!("../examples/rig/rules.yaml"));
+    let result = dir.run(&["import-rig", "quote.json", "--output", "run.json"], 0);
+    assert!(result.stderr.is_empty());
+    let summary = String::from_utf8(result.stdout).unwrap();
+    assert!(summary.contains("Imported 1 tool call into run.json"));
+    assert!(!summary.contains("quantity") && !summary.contains("total_cents"));
+    let file = dir.0.join("run.json");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(fs::metadata(&file).unwrap().permissions().mode() & 0o077, 0);
+    }
+    let trace = agentstepcheck::Trace::from_file(file).unwrap();
+    let call = trace.calls().next().unwrap();
+    assert_eq!(call.args, json!({"quantity": 2}));
+    assert_eq!(call.result, Some(json!({"total_cents":500})));
+    dir.run(&["validate", "run.json"], 0);
+    let output = dir.run(&["check", "run.json", "--format", "json"], 0);
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["summary"]["passed"], 3);
+
+    let mut changed: Value = serde_json::from_str(RIG).unwrap();
+    changed[0]["kind"]["name"] = json!("new_tool");
+    changed[0]["kind"]["args"] = json!(r#"{"key":"private-arg"}"#);
+    dir.put("candidate", &changed.to_string());
+    dir.run(&["import-rig", "candidate", "-o", "other.json"], 0);
+    let output = dir.run(
+        &["compare", "run.json", "other.json", "--format", "junit"],
+        1,
+    );
+    let xml = String::from_utf8(output.stdout).unwrap();
+    assert!(xml.contains("<failure"));
+    assert!(!xml.contains("private-arg") && !xml.contains("total_cents"));
+}
+
+#[cfg(feature = "rig")]
+#[test]
+fn rig_import_requires_new_output_and_omits_raw_values_on_error() {
+    let dir = Sandbox::new();
+    dir.put("in", RIG);
+    dir.put("out", "original");
+    dir.run(&["import-rig", "in"], 2);
+    dir.run(&["import-rig", "in", "-o", "out"], 2);
+    dir.run(&["import-rig", "in", "-o", "in"], 2);
+    assert_eq!(fs::read_to_string(dir.0.join("out")).unwrap(), "original");
+    assert_eq!(fs::read_to_string(dir.0.join("in")).unwrap(), RIG);
+    for invalid in [
+        RIG.replace("success", "private-value"),
+        RIG.replace(r#"{\"quantity\":2}"#, "private-value"),
+        EMPTY.into(),
+        "[]".into(),
+    ] {
+        dir.put("in", &invalid);
+        let output = dir.run(&["import-rig", "in", "-o", "new"], 2);
+        assert!(output.stdout.is_empty());
+        let message = String::from_utf8(output.stderr).unwrap();
+        assert!(!message.contains("private-value") && !message.contains("total_cents"));
+        assert!(!dir.0.join("new").exists());
+    }
+}
+
+#[cfg(not(feature = "rig"))]
+#[test]
+fn default_cli_omits_rig_command() {
+    let dir = Sandbox::new();
+    let output = dir.run(&["--help"], 0);
+    assert!(
+        !String::from_utf8(output.stdout)
+            .unwrap()
+            .contains("import-rig")
+    );
+    dir.run(&["import-rig", "in", "-o", "out"], 2);
+}

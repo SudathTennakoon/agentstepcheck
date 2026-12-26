@@ -143,7 +143,9 @@ impl Trace {
         self.usage.as_ref()
     }
 
-    pub(crate) fn calls(&self) -> impl Iterator<Item = &ToolCall> {
+    /// Tool attempts in trace order, including failures and excluding approvals.
+    /// Use [`Self::events`] for indices into the full event stream.
+    pub fn calls(&self) -> impl Iterator<Item = &ToolCall> {
         self.events.iter().filter_map(|event| match event {
             Event::ToolCall(call) => Some(call),
             Event::Approval(_) => None,

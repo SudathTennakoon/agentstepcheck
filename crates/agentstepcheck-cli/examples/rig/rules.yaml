@@ -1,0 +1,5 @@
+version: "1.0"
+rules:
+  - call_count: { tool: quote, expected: 1 }
+  - argument: { tool: quote, field: /quantity, expected: 2 }
+  - no_failed_calls: {}

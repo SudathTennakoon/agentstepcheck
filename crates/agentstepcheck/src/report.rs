@@ -122,6 +122,10 @@ pub enum Code {
     NewTool,
     /// At least one tool had more failures than in the baseline.
     NewFailure,
+    /// An application-defined rule found a violation.
+    CustomViolation,
+    /// An application-defined rule could not establish the result.
+    CustomInsufficientEvidence,
 }
 
 /// Result for one rule, with the first decisive event when applicable.
@@ -158,7 +162,7 @@ impl fmt::Display for Outcome {
         if let Some(id) = &self.event_id {
             write!(f, " (event {id:?})")?;
         }
-        if self.status != Status::Passed {
+        if self.status != Status::Passed && !(self.expected.is_null() && self.actual.is_null()) {
             write!(f, ", expected {}, observed {}", self.expected, self.actual)?;
         }
         Ok(())

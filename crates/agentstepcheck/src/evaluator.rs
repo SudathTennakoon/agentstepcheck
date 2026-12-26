@@ -86,7 +86,7 @@ impl Rule<'_> {
         )
     }
 
-    fn run(&self, trace: &Trace, redaction: Redaction<'_>) -> Outcome {
+    pub(crate) fn run(&self, trace: &Trace, redaction: Redaction<'_>) -> Outcome {
         let usage = trace.usage().copied().unwrap_or_default();
         match self {
             Self::ArgumentFrom(flow) | Self::ResultFrom(flow) => {

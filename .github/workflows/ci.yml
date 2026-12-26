@@ -24,9 +24,14 @@ jobs:
       - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - run: cargo test --locked --workspace --all-features --lib --tests
       - run: cargo test --locked --workspace --all-features --doc
-      - run: cargo doc --locked --workspace --no-deps
+      - run: cargo test --locked -p agentstepcheck --no-default-features
+      - run: cargo test --locked -p agentstepcheck-cli --no-default-features
+      - run: cargo test --locked -p agentstepcheck --features rig --test rig
+      - run: cargo doc --locked --workspace --all-features --no-deps
       - run: cargo run --locked --example refund
       - run: cargo run --locked --example audit
+      - run: cargo run --locked --example custom
+      - run: cargo run --locked -p agentstepcheck --features rig --example rig
       - name: Check CLI examples
         run: cargo run --locked -p agentstepcheck-cli -- check crates/agentstepcheck-cli/examples/pass.json --rules crates/agentstepcheck-cli/examples/rules.yaml --format json
       - name: Compare a recording with its baseline

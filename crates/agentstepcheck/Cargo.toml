@@ -10,13 +10,28 @@ readme = "../../README.md"
 keywords = ["agent", "testing", "traces", "assertions", "ai"]
 categories = ["development-tools::testing"]
 
+[package.metadata.docs.rs]
+all-features = true
+
+[features]
+otlp = []
+rig = ["dep:rig-core"]
+
 [dependencies]
+rig-core = { version = "0.47.2", default-features = false, optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 
+[dev-dependencies]
+futures-executor = "0.3"
+
 [lints]
 workspace = true
+
+[[example]]
+name = "rig"
+required-features = ["rig"]
 
 [[bench]]
 name = "traces"

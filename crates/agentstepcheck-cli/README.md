@@ -6,6 +6,8 @@ AgentStepCheck checks recorded AI agent behaviour against YAML rules. Use it in 
 
 **Version 0.3.1 is available on crates.io.** Use [`compare`](#compare-two-runs) to catch regressions between recordings, export [JUnit XML](#junit-and-selective-redaction) for CI and hide selected argument fields in diagnostics.
 
+The 0.4.0 development checkout supports [OpenTelemetry import](#import-opentelemetry-spans) and optional [Rig import](#import-rig-recordings). Both sections use the local source.
+
 ## Choose a crate
 
 | Workflow | Crate | Version | Install |
@@ -133,6 +135,32 @@ Each limit specifies the largest permitted increase over the baseline in the ind
 New tools are case-sensitive. Failure counts are compared separately for each tool. A missing success flag leads to insufficient evidence if it could change the decision. Missing trace-wide totals have the same effect for enabled limits. See the [regression reference](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/regression.md).
 
 JSON includes baseline and candidate agent labels, per-tool counts, `new_tools`, `removed_tools`, `new_failures`, `uncertain_failures`, `outcomes`, `summary` and `passed`. Each metric has `baseline`, `candidate` and signed `delta` fields. The comparison never includes arguments or results.
+
+## Import OpenTelemetry spans
+
+From the repository root, use the development CLI to convert a local OTLP/JSON export into a new AgentStepCheck trace. The sample contains two tool calls in reverse export order. Import sorts them by start time. All three checks should pass.
+
+```sh
+cargo run --locked -p agentstepcheck-cli -- import-otlp crates/agentstepcheck-cli/examples/otlp/refund.json --output target/refund-trace.json
+cargo run --locked -p agentstepcheck-cli -- check target/refund-trace.json -r crates/agentstepcheck-cli/examples/otlp/rules.yaml
+```
+
+Use `--trace-id` with a 32-digit hexadecimal ID when the export contains tool spans from several traces. Each `execute_tool` span needs a tool name, recorded arguments, trace and span IDs, and a start timestamp. Missing status remains unknown unless an error is recorded. The importer leaves approvals and whole-run usage absent.
+
+**Protect the output file.** `--output` (short `-o`) writes the complete tool arguments and results. The command refuses to overwrite a file and returns exit code 2 for an invalid export or destination. Report redaction applies when checking the converted file. See [the import mapping](../../docs/extensions.md#opentelemetry-import) for details.
+
+Custom rules run inside Rust applications. YAML continues to accept only built-in checks.
+
+## Import Rig recordings
+
+Enable `rig` to import one JSON array saved from a completed Rig Core 0.47.2 `RecordBuffer`. Run these commands from the workspace root with a fresh destination path.
+
+```sh
+cargo run --locked -p agentstepcheck-cli --features rig -- import-rig crates/agentstepcheck-cli/examples/rig/quote.json --output target/quote-trace.json
+cargo run --locked -p agentstepcheck-cli -- check target/quote-trace.json -r crates/agentstepcheck-cli/examples/rig/rules.yaml --format json
+```
+
+The sample passes three checks. The converted schema 1.0 trace works with `validate`, `check` and `compare` in a default build. The importer refuses to overwrite a file and exits with code 2 on invalid input. Keep both files private. They may contain full arguments and results. See [the Rig guide](../../docs/rig.md) for capture, ordering, skipped calls and incomplete usage.
 
 ## Rule file version 1.0
 

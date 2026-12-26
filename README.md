@@ -6,6 +6,8 @@ AgentStepCheck checks recorded AI agent behaviour against 22 deterministic rules
 
 **Version 0.3.1 is available on crates.io.** The library and CLI support [regression testing](#regression-testing), JUnit XML reports and selective field redaction.
 
+The [0.4.0 development checkout](#custom-rules-and-integrations) adds custom Rust rules and offline imports from OpenTelemetry and Rig. The published installation commands below install 0.3.1.
+
 ## Choose a crate
 
 | If you want to… | Crate | Published version | Quick start |
@@ -258,6 +260,33 @@ All counters are unsigned 64-bit integers. Costs are millionths of a consistent 
 
 All attempts count, even failed ones. Pointers are relative to the argument object, for example `/items/0/sku`. See the [rule reference](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/rules.md) for precise missing-data, null and ordering semantics.
 
+## Custom rules and integrations
+
+In the 0.4.0 checkout, implement `CustomRule` to check a condition specific to your application. Combine it with built-in rules in a `RuleSet`. A single report includes all outcomes, in order, with the same argument redaction and JSON and JUnit output.
+
+Try the refund example from the workspace root. Two refunds can each be approved and still exceed a combined cap of 9,000 cents. The example checks a passing baseline, then identifies the first call that takes the candidate over the cap.
+
+```sh
+cargo run --locked --example custom
+```
+
+For OpenTelemetry, enable the library's `otlp` feature or use the development CLI. These commands convert a local GenAI span export and check the resulting schema 1.0 trace. Choose an unused destination path. The file contains the recorded arguments and results.
+
+```sh
+cargo run --locked -p agentstepcheck-cli -- import-otlp crates/agentstepcheck-cli/examples/otlp/refund.json -o target/refund-trace.json
+cargo run --locked -p agentstepcheck-cli -- check target/refund-trace.json --rules crates/agentstepcheck-cli/examples/otlp/rules.yaml
+```
+
+See [the extension guide](docs/extensions.md) for the custom rule API, supported span attributes, trace selection and missing evidence.
+
+For [Rig Core 0.47.2](docs/rig.md), enable `rig` and call `Trace::from_rig_buffer(&buffer)?` after the run finishes. You can also use `Trace::from_rig_records` or `Trace::from_rig_json`. The example dispatches a local pricing tool and checks its recorded arguments and result without an API key.
+
+```sh
+cargo run --locked -p agentstepcheck --features rig --example rig
+cargo run --locked -p agentstepcheck-cli --features rig -- import-rig crates/agentstepcheck-cli/examples/rig/quote.json -o target/quote-trace.json
+cargo run --locked -p agentstepcheck-cli -- check target/quote-trace.json -r crates/agentstepcheck-cli/examples/rig/rules.yaml
+```
+
 ## Build from source
 
 From the repository root, build both crates, run the tests and try the bundled examples.
@@ -269,7 +298,7 @@ cargo run --locked --example refund
 cargo run --locked --example audit
 cargo bench --locked -p agentstepcheck --bench traces
 cargo run --locked -p agentstepcheck-cli -- check crates/agentstepcheck-cli/examples/pass.json --rules crates/agentstepcheck-cli/examples/rules.yaml --format json
-cargo doc --locked --workspace --no-deps
+cargo doc --locked --workspace --all-features --no-deps
 ```
 
 The `refund` example reads a customer support trace. The `audit` example compares two orders and deliberately flags an approved refund that exceeds its own order total. The CLI example passes all 22 rules.

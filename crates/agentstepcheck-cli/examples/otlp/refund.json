@@ -1,0 +1,40 @@
+{
+  "resourceSpans": [{
+    "scopeSpans": [{
+      "scope": {"name": "example.support"},
+      "spans": [
+        {
+          "traceId": "1234567890abcdef1234567890abcdef",
+          "spanId": "0000000000000002",
+          "name": "execute_tool refund",
+          "startTimeUnixNano": "1760000000210000000",
+          "endTimeUnixNano": "1760000000220000000",
+          "attributes": [
+            {"key": "gen_ai.operation.name", "value": {"stringValue": "execute_tool"}},
+            {"key": "gen_ai.tool.name", "value": {"stringValue": "refund"}},
+            {"key": "gen_ai.tool.call.arguments", "value": {"stringValue": "{\"order_id\":\"A-42\",\"amount_cents\":500}"}}
+          ],
+          "status": {"code": 1}
+        },
+        {
+          "traceId": "1234567890abcdef1234567890abcdef",
+          "spanId": "0000000000000001",
+          "name": "execute_tool get_order",
+          "startTimeUnixNano": "1760000000100000000",
+          "endTimeUnixNano": "1760000000200000000",
+          "attributes": [
+            {"key": "gen_ai.operation.name", "value": {"stringValue": "execute_tool"}},
+            {"key": "gen_ai.tool.name", "value": {"stringValue": "get_order"}},
+            {"key": "gen_ai.tool.call.arguments", "value": {"kvlistValue": {"values": [
+              {"key": "order_id", "value": {"stringValue": "A-42"}}
+            ]}}},
+            {"key": "gen_ai.tool.call.result", "value": {"kvlistValue": {"values": [
+              {"key": "paid_cents", "value": {"intValue": "600"}}
+            ]}}}
+          ],
+          "status": {"code": 1}
+        }
+      ]
+    }]
+  }]
+}

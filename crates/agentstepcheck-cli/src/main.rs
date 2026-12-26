@@ -27,6 +27,26 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Convert one Rig effect record array to a new schema 1.0 trace file.
+    #[cfg(feature = "rig")]
+    ImportRig {
+        /// Local JSON array saved from a completed Rig RecordBuffer.
+        input: PathBuf,
+        /// New file for the full recording, including sensitive arguments and results.
+        #[arg(short, long)]
+        output: PathBuf,
+    },
+    /// Convert recorded OpenTelemetry GenAI tool spans to a new schema 1.0 trace file.
+    ImportOtlp {
+        /// Local OTLP/JSON span export.
+        input: PathBuf,
+        /// New file for the full recording, including sensitive arguments and results.
+        #[arg(short, long)]
+        output: PathBuf,
+        /// Select a 32-digit hexadecimal trace ID from a multi-trace export.
+        #[arg(long)]
+        trace_id: Option<String>,
+    },
     /// Evaluate a JSON trace or a directory of JSON traces.
     Check {
         /// Trace file or directory (top-level .json files only).
@@ -284,8 +304,53 @@ fn check(
     })
 }
 
+fn import<E: std::fmt::Display>(
+    input: &Path,
+    output: &Path,
+    out: &mut impl Write,
+    convert: impl FnOnce(&str) -> Result<Trace, E>,
+) -> Result<(), Error> {
+    let source = fs::read_to_string(input).map_err(file_error(input))?;
+    let trace = convert(&source).map_err(|error| Error::Trace {
+        path: input.to_owned(),
+        message: error.to_string(),
+    })?;
+    // Validate and serialize before opening the destination. Never
+    // overwrite a recording or print the converted payload to stdout.
+    let data = trace.to_json()?;
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    options
+        .open(output)
+        .and_then(|mut file| file.write_all(data.as_bytes()))
+        .map_err(file_error(output))?;
+    let count = trace.calls().count();
+    let suffix = if count == 1 { "" } else { "s" };
+    writeln!(
+        out,
+        "Imported {count} tool call{suffix} into {}",
+        output.display()
+    )?;
+    Ok(())
+}
+
 fn run(command: Command, out: &mut impl Write) -> Result<ExitCode, Error> {
     match command {
+        #[cfg(feature = "rig")]
+        Command::ImportRig { input, output } => import(&input, &output, out, Trace::from_rig_json)?,
+        Command::ImportOtlp {
+            input,
+            output,
+            trace_id,
+        } => import(&input, &output, out, |source| match trace_id {
+            Some(id) => Trace::from_otlp_json_for(source, &id),
+            None => Trace::from_otlp_json(source),
+        })?,
         Command::Check {
             input,
             rules,

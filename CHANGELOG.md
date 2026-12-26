@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 (unreleased)
+
+- Added `CustomRule`, `CustomOutcome` and `RuleSet` for application-specific Rust checks alongside the 22 built-in rules. Mixed reports use the existing redaction, JSON and JUnit support.
+- Exposed `Trace::calls()` for iterating over attempted tool calls in recording order.
+- Added the optional `otlp` feature and CLI `import-otlp` command for offline conversion of GenAI tool spans from OTLP/JSON into schema 1.0 traces. No new dependencies are required.
+- Added opt-in `rig` support for Rig Core 0.47.2 in both crates. Import a completed `RecordBuffer`, typed effect records or a saved JSON array. The CLI's `import-rig` command writes a schema 1.0 trace for checking and regression testing.
+
 ## 0.3.1 — 2026-12-26
 
 - Updated both crates.io READMEs with installation commands for 0.3.1 and working regression examples. The library and CLI behave the same as in 0.3.0.

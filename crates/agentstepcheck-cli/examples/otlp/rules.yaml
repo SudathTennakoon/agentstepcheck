@@ -1,0 +1,12 @@
+version: "1.0"
+rules:
+  - before: { first: get_order, second: refund }
+  - no_failed_calls: {}
+  - compare_result:
+      source: get_order
+      source_field: /paid_cents
+      target: refund
+      target_field: /amount_cents
+      source_key: /order_id
+      target_key: /order_id
+      op: le

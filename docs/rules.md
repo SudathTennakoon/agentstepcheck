@@ -74,3 +74,7 @@ The first completing event gives `LoopDetected`. The report includes the shortes
 ## Diagnostic codes
 
 `Passed` indicates satisfaction. `MissingTool`, `MissingOutcome`, `MissingArgument`, `MissingResult` and `MissingUsage` mean insufficient evidence. All other codes above indicate violations. Compare structured codes and status in automation. The prose is intended for people.
+
+## Application-defined rules (0.4.0 development)
+
+[Custom Rust rules](extensions.md#custom-rules) use names beginning with `custom.` and produce `Passed`, `CustomViolation` or `CustomInsufficientEvidence`. Each custom rule contributes one outcome in insertion order. Invalid configuration or diagnostics return `Error::InvalidRule`. The YAML loader accepts only the 22 built-in rule names.

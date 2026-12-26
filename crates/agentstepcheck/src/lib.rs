@@ -1,6 +1,9 @@
 //! AgentStepCheck — Test every step your AI agent takes.
 //!
 //! Evaluate recorded traces locally, without invoking tools or a model.
+//! Combine built-in rules and application-specific [`CustomRule`] implementations
+//! in a [`RuleSet`]. Enable the `otlp` feature to import OpenTelemetry JSON.
+//! Enable `rig` to import recorded Rig dispatches from a buffer, slice or JSON.
 //!
 //! ```
 //! use agentstepcheck::{Rule, Trace};
@@ -21,20 +24,30 @@
 mod actions;
 mod assertions;
 mod compare;
+mod custom;
 mod error;
 mod evaluator;
 mod event;
 mod flow;
 mod junit;
+#[cfg(feature = "otlp")]
+mod otlp;
 mod report;
+#[cfg(feature = "rig")]
+mod rig;
 mod rule;
 mod trace;
 
 pub use compare::{Change, ComparisonReport, RegressionPolicy, ToolStats};
+pub use custom::{CustomOutcome, CustomRule, RuleSet};
 pub use error::Error;
 pub use event::{Approval, Decision, Event, ToolCall};
 pub use flow::{Comparison, Flow};
 pub use junit::JUnitSuite;
+#[cfg(feature = "otlp")]
+pub use otlp::OtlpError;
 pub use report::{Code, Outcome, Redaction, Report, Status, Summary};
+#[cfg(feature = "rig")]
+pub use rig::RigError;
 pub use rule::Rule;
 pub use trace::{Trace, Usage, VERSION};

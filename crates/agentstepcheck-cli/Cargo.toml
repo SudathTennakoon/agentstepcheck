@@ -14,8 +14,11 @@ path = "src/main.rs"
 # Rustdoc would overwrite the identically named library's API pages.
 doc = false
 
+[features]
+rig = ["agentstepcheck/rig"]
+
 [dependencies]
-agentstepcheck = { path = "../agentstepcheck", version = "0.3.1" }
+agentstepcheck = { path = "../agentstepcheck", version = "0.4.0", features = ["otlp"] }
 clap = { version = "4.6", default-features = false, features = ["std", "derive", "help", "usage", "error-context", "suggestions"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

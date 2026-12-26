@@ -1,0 +1,28 @@
+[
+  {
+    "tool_output": null,
+    "id": 1,
+    "key": "tool:quote",
+    "kind": {
+      "effect": "tool_call",
+      "name": "quote",
+      "args": "{\"quantity\":2}"
+    },
+    "outcome": {
+      "Ok": {
+        "outcome": "tool_result",
+        "result": {
+          "status": "success",
+          "value": [
+            {
+              "type": "json",
+              "value": {
+                "total_cents": 500
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+]
