@@ -1,9 +1,9 @@
 [package]
 name = "agentstepcheck-cli"
-version = "0.1.1"
+version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Check recorded AI agent traces against local YAML rules"
+description = "Check and compare recorded AI agent traces with local YAML policies"
 repository = "https://github.com/SudathTennakoon/agentstepcheck"
 keywords = ["agent", "testing", "traces", "cli", "ai"]
 categories = ["command-line-utilities", "development-tools::testing"]
@@ -15,7 +15,7 @@ path = "src/main.rs"
 doc = false
 
 [dependencies]
-agentstepcheck = { path = "../agentstepcheck", version = "0.2.1" }
+agentstepcheck = { path = "../agentstepcheck", version = "0.3.0" }
 clap = { version = "4.6", default-features = false, features = ["std", "derive", "help", "usage", "error-context", "suggestions"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

@@ -4,20 +4,51 @@ use std::fmt;
 
 /// Visibility of argument values in diagnostics. Trace data itself is never changed.
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Redaction {
+pub enum Redaction<'a> {
     /// Hide actual and expected argument values.
     #[default]
     HideArguments,
     /// Include values in reports. Only use with trusted destinations.
     ShowArguments,
+    /// Show arguments except these JSON Pointers relative to each argument object.
+    /// Use only with trusted output. An empty pointer hides the entire object.
+    HideFields(&'a [&'a str]),
 }
 
-impl Redaction {
-    pub(crate) fn argument(self, value: &Value) -> Value {
-        match self {
-            Self::HideArguments => Value::from("[REDACTED]"),
-            Self::ShowArguments => value.clone(),
+impl Redaction<'_> {
+    pub(crate) fn validate(self) -> Result<(), crate::Error> {
+        if let Self::HideFields(fields) = self
+            && (fields.is_empty() || fields.iter().any(|p| !crate::rule::valid_pointer(p)))
+        {
+            return Err(crate::Error::InvalidRedaction);
         }
+        Ok(())
+    }
+
+    pub(crate) fn argument(self, path: &str, value: &Value) -> Value {
+        let fields = match self {
+            Self::HideArguments => return Value::from("[REDACTED]"),
+            Self::ShowArguments => return value.clone(),
+            Self::HideFields(fields) => fields,
+        };
+        // Compare whole encoded pointer segments. A diagnostic may show the
+        // protected field itself, a child of it, or a larger containing object.
+        if fields
+            .iter()
+            .any(|p| path == *p || path.strip_prefix(*p).is_some_and(|s| s.starts_with('/')))
+        {
+            return Value::from("[REDACTED]");
+        }
+        let mut shown = value.clone();
+        for field in fields {
+            if let Some(relative) = field.strip_prefix(path)
+                && relative.starts_with('/')
+                && let Some(secret) = shown.pointer_mut(relative)
+            {
+                *secret = Value::from("[REDACTED]");
+            }
+        }
+        shown
     }
 }
 
@@ -85,6 +116,12 @@ pub enum Code {
     DuplicateAction,
     /// A contiguous sequence reached the repetition threshold.
     LoopDetected,
+    /// The candidate exceeded an allowed increase.
+    IncreaseExceeded,
+    /// The candidate used a tool absent from the baseline.
+    NewTool,
+    /// At least one tool had more failures than in the baseline.
+    NewFailure,
 }
 
 /// Result for one rule, with the first decisive event when applicable.
@@ -152,16 +189,23 @@ pub struct Report {
     pub summary: Summary,
 }
 
-impl Report {
-    pub(crate) fn new(trace: &crate::Trace, outcomes: Vec<Outcome>) -> Self {
+impl Summary {
+    pub(crate) fn count(outcomes: &[Outcome]) -> Self {
         let mut summary = Summary::default();
-        for outcome in &outcomes {
+        for outcome in outcomes {
             match outcome.status {
                 Status::Passed => summary.passed += 1,
                 Status::Failed => summary.failed += 1,
                 Status::InsufficientEvidence => summary.insufficient_evidence += 1,
             }
         }
+        summary
+    }
+}
+
+impl Report {
+    pub(crate) fn new(trace: &crate::Trace, outcomes: Vec<Outcome>) -> Self {
+        let summary = Summary::count(&outcomes);
         Self {
             agent: trace.agent().map(str::to_owned),
             events: trace.events().len(),

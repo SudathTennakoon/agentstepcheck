@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+- Aligned the library and CLI at 0.3.0. Trace schema 1.0 and all 22 existing rules remain supported.
+- Added `Trace::compare`, `Trace::assert_no_regressions` and CLI `compare` with YAML policies, per-tool failures, tool changes and limits on increases in tokens, cost, duration and call count.
+- Added JSON comparison reports and JUnit XML for comparisons and rule checks.
+- Added selective JSON Pointer masks with `Redaction::HideFields` and repeatable CLI `--redact`. Arguments remain hidden by default. Rust types storing `Redaction` now need a lifetime, for example `Redaction<'static>` for static masks.
+- Added synthetic parsing, evaluation and comparison benchmarks without new dependencies.
+
 ## CLI 0.1.0
 
 - Added the `agentstepcheck` binary with `init`, `validate` and `check`.

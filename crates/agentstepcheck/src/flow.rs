@@ -205,7 +205,7 @@ impl Rule<'_> {
         trace: &Trace,
         flow: Flow<'_>,
         op: Option<Comparison>,
-        redaction: Redaction,
+        redaction: Redaction<'_>,
     ) -> Outcome {
         let result = matches!(self, Rule::ResultFrom(_) | Rule::CompareResult(..));
         let mut sources = Sources::default();
@@ -270,8 +270,8 @@ impl Rule<'_> {
                         code,
                         reason,
                         Some(call),
-                        source.argument(expected),
-                        redaction.argument(actual),
+                        source.argument(flow.source_field, expected),
+                        redaction.argument(flow.target_field, actual),
                     )
                 }
             };

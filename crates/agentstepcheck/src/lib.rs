@@ -20,17 +20,21 @@
 
 mod actions;
 mod assertions;
+mod compare;
 mod error;
 mod evaluator;
 mod event;
 mod flow;
+mod junit;
 mod report;
 mod rule;
 mod trace;
 
+pub use compare::{Change, ComparisonReport, RegressionPolicy, ToolStats};
 pub use error::Error;
 pub use event::{Approval, Decision, Event, ToolCall};
 pub use flow::{Comparison, Flow};
+pub use junit::JUnitSuite;
 pub use report::{Code, Outcome, Redaction, Report, Status, Summary};
 pub use rule::Rule;
 pub use trace::{Trace, Usage, VERSION};

@@ -35,4 +35,10 @@ pub enum Error {
     /// An empty rule set cannot establish a passing report.
     #[error("provide at least one rule")]
     EmptyRules,
+    /// At least one threshold or behavioural check must be enabled.
+    #[error("enable at least one regression check")]
+    EmptyPolicy,
+    /// Selective redaction requires valid JSON Pointers.
+    #[error("provide a non-empty list of valid JSON Pointers for redaction")]
+    InvalidRedaction,
 }

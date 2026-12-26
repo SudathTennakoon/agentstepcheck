@@ -1,0 +1,8 @@
+version: "1.0"
+regression:
+  max_tokens_increase: 100
+  max_cost_micros_increase: 500
+  max_duration_ms_increase: 100
+  max_calls_increase: 0
+  deny_new_tools: true
+  deny_new_failures: true

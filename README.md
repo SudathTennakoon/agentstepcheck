@@ -2,16 +2,18 @@
 
 **Test every step your AI agent takes.**
 
-AgentStepCheck checks recorded AI agent behaviour against 22 deterministic rules. Catch a duplicate refund, a tool call made without approval, or a run that exceeds its token budget. Evaluation runs locally without a model, API keys, network access, database or async runtime.
+AgentStepCheck checks recorded AI agent behaviour against 22 deterministic rules and compares new recordings with a baseline. Catch duplicate refunds, missing approvals, new tool failures and budget increases. Evaluation runs locally without a model, API keys, network access, database or async runtime.
+
+**0.3.0 is in development in this checkout for both crates.** To try [regression testing](#regression-testing), JUnit or selective redaction, [build from source](#build-from-source). The installation commands below cover the published releases.
 
 ## Choose a crate
 
-| If you want to… | Crate | Version | Quick start |
+| If you want to… | Crate | Published version | Quick start |
 | --- | --- | --- | --- |
 | Write assertions in Rust tests or build a reporting app | [`agentstepcheck`](https://crates.io/crates/agentstepcheck) | **0.2.1** | [Rust library](#rust-library) |
 | Check JSON traces from a terminal or CI using YAML rules | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli) | **0.1.1** | [Command line](#command-line) |
 
-The two crates have independent release versions. CLI 0.1.1 uses library 0.2.1 and supports all 22 rules. **Install only the crate you need.** The CLI includes the library. Run `agentstepcheck` in a shell or import `use agentstepcheck::Trace;` in Rust.
+**Install only the crate you need.** The CLI includes the library. Run `agentstepcheck` in a shell or import `use agentstepcheck::Trace;` in Rust.
 
 ## Installation
 
@@ -108,6 +110,41 @@ For a directory of recordings, run `agentstepcheck check traces/ --rules refund.
 
 See the [CLI reference](https://github.com/SudathTennakoon/agentstepcheck/blob/main/crates/agentstepcheck-cli/README.md) and [YAML example covering all 22 rules](https://github.com/SudathTennakoon/agentstepcheck/blob/main/crates/agentstepcheck-cli/examples/rules.yaml).
 
+## Regression testing
+
+With the 0.3.0 checkout, compare the bundled refund recordings from the repository root.
+
+```sh
+cargo run --locked -p agentstepcheck-cli -- compare crates/agentstepcheck-cli/examples/pass.json crates/agentstepcheck-cli/examples/fail.json --config crates/agentstepcheck-cli/examples/regression.yaml --format json
+```
+
+The first recording is the baseline. This example deliberately exits with code 1. The candidate uses 4,800 additional tokens, takes 101 ms longer, makes two extra calls and records three failed refunds. The policy allows 100 additional tokens, 100 ms and zero extra calls. The cost increase of one micro and the unchanged tool set pass.
+
+Use the same policy in a Rust test with a local path dependency.
+
+```rust
+use agentstepcheck::{RegressionPolicy, Trace};
+
+#[test]
+fn refund_regression() -> Result<(), agentstepcheck::Error> {
+    let baseline = Trace::from_file("baseline.json")?;
+    let candidate = Trace::from_file("candidate.json")?;
+    let policy = RegressionPolicy {
+        max_tokens_increase: Some(100),
+        max_cost_micros_increase: Some(500),
+        max_duration_ms_increase: Some(100),
+        max_calls_increase: Some(0),
+        ..Default::default()
+    };
+    baseline.assert_no_regressions(&candidate, &policy);
+    Ok(())
+}
+```
+
+For a non-panicking check use `let report = baseline.compare(&candidate, &policy)?;`. Inspect `report.passed()`, `report.tokens.delta`, `report.new_tools` and `report.new_failures`. Both report types support `to_json()`, `to_junit_xml()` and text display.
+
+The default policy rejects new tools and increased failures per tool. Usage thresholds are opt-in. A missing counter needed for a limit gives insufficient evidence. [Comparison semantics](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/regression.md) cover failure counts, missing outcomes and exact integer reporting.
+
 ## Rust library
 
 Use the original [example trace](#example-trace) with the approved amount of `5000`. After adding the dev dependency, save this test as `tests/refund.rs`.
@@ -179,6 +216,8 @@ Reports include the agent, event count, ordered outcomes and summary counts. Eac
 
 **Privacy.** Reports and assertion messages hide expected and observed argument values by default. Tool names, pointers, agent labels, event IDs and usage counters remain visible. Keep secrets out of those fields. Only use `trace.evaluate_with(&rules, Redaction::ShowArguments)` for trusted output. This can reveal matching argument values. Source results remain hidden. Protect raw traces, parser errors and debug representations of traces and rules separately.
 
+With 0.3.0, use `trace.evaluate_with(&rules, Redaction::HideFields(&["/customer_id", "/payment/card"]))?` to show other arguments while hiding selected fields. Paths are JSON Pointers relative to each argument object. This also masks expected values and nested fields in larger objects. Include every path where sensitive data can appear. Comparison reports never include arguments or results.
+
 ## JSON schema 1.0
 
 | Field | Meaning |
@@ -228,11 +267,14 @@ cargo build --locked --workspace
 cargo test --locked --workspace --all-features
 cargo run --locked --example refund
 cargo run --locked --example audit
+cargo bench --locked -p agentstepcheck --bench traces
 cargo run --locked -p agentstepcheck-cli -- check crates/agentstepcheck-cli/examples/pass.json --rules crates/agentstepcheck-cli/examples/rules.yaml --format json
 cargo doc --locked --workspace --no-deps
 ```
 
 The `refund` example reads a customer support trace. The `audit` example compares two orders and deliberately flags an approved refund that exceeds its own order total. The CLI example passes all 22 rules.
+
+The dependency-free benchmark measures parsing, four-rule evaluation and comparison at 100, 1,000 and 10,000 calls. Run it on an idle machine and compare repeated runs under the same conditions.
 
 To install the CLI from this checkout, use `cargo install --locked --path crates/agentstepcheck-cli`. To test local library changes in a neighbouring Rust project, use a path dependency and adjust the path to your directory layout.
 
@@ -262,6 +304,8 @@ For a project that stores traces under `traces/` and a policy at `refund.yaml`, 
 This repository’s [workflow](https://github.com/SudathTennakoon/agentstepcheck/blob/main/.github/workflows/ci.yml) runs formatting, Clippy, tests, documentation builds and examples on Linux, macOS and Windows.
 
 ## Scope and roadmap
+
+After 0.3.0, the planned milestones are extensibility and integrations in 0.4.0, Python, JavaScript and TypeScript in 0.5.0, production readiness in 0.6.0 and a stable API in 1.0.0.
 
 A recording can only show observed behaviour. AgentStepCheck cannot authorize actions, block tool execution or prove that a trace is complete. Traces are held in memory. Ordering checks do not correlate independent transactions.
 

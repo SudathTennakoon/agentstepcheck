@@ -2,7 +2,9 @@
 
 **Test every step your AI agent takes.**
 
-**AgentStepCheck CLI 0.1.1** checks recorded AI agent behaviour against YAML rules. Use it in a terminal or CI to catch unapproved refunds, repeated actions and budget overruns. Checks run locally and never execute the recorded tools.
+AgentStepCheck checks recorded AI agent behaviour against YAML rules. Use it in a terminal or CI to catch unapproved refunds, repeated actions and budget overruns. Checks run locally and never execute the recorded tools.
+
+**0.3.0 is in development for both crates.** [Build from source](#build-from-source) for `compare`, JUnit XML and selective field redaction. The following table lists the published releases.
 
 ## Choose a crate
 
@@ -11,7 +13,7 @@
 | Check JSON traces from a shell or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli) | **0.1.1** | `cargo install agentstepcheck-cli` |
 | Write assertions in Rust tests | [`agentstepcheck`](https://crates.io/crates/agentstepcheck) | **0.2.1** | `cargo add agentstepcheck@0.2.1 --dev` |
 
-The crates are versioned independently. The CLI includes the Rust library and supports all 22 rules. You only need one installation. For Rust examples, see the [library guide](https://github.com/SudathTennakoon/agentstepcheck#rust-library).
+The CLI includes the Rust library and supports all 22 rules. You only need one installation. For Rust examples, see the [library guide](https://github.com/SudathTennakoon/agentstepcheck#rust-library).
 
 ## Install the CLI
 
@@ -99,8 +101,36 @@ agentstepcheck check traces/ --rules rules.yaml --format json
 
 - **init** writes a customer-support starter file named `rules.yaml` in the current directory. It refuses to overwrite an existing file. Adapt the tool names and limits to your recording.
 - **validate** checks one trace’s schema, field types and unique IDs. It does not evaluate rules. Use `--format json` for metadata without event contents.
-- **check** takes a file or directory. `--rules` (short `-r`) defaults to `rules.yaml` in the current directory. `--format` accepts `text` (default) or `json`. Use `--show-arguments` only with trusted output.
+- **check** takes a file or directory. `--rules` (short `-r`) defaults to `rules.yaml` in the current directory. `--format` accepts `text` (default), `json` or `junit` (0.3.0).
+- **compare** (0.3.0) takes two files in baseline, candidate order. Use `--config` (short `-c`) for an optional regression policy and the same output formats as `check`.
 - **Directory checks** process top-level regular `.json` files, case-insensitively, in sorted path order. Subdirectories and symbolic links in the directory are skipped. Invalid traces are reported alongside valid results. Each file is evaluated independently. An empty directory is an error.
+
+## Compare two runs
+
+With the 0.3.0 binary, save the following as `regression.yaml`.
+
+```yaml
+version: "1.0"
+regression:
+  max_tokens_increase: 100
+  max_cost_micros_increase: 500
+  max_duration_ms_increase: 100
+  max_calls_increase: 0
+  deny_new_tools: true
+  deny_new_failures: true
+```
+
+```sh
+agentstepcheck compare baseline.json candidate.json
+agentstepcheck compare baseline.json candidate.json -c regression.yaml --format json
+agentstepcheck compare baseline.json candidate.json -c regression.yaml --format junit > regression.xml
+```
+
+Without a config file, both `deny_` checks are enabled and increases have no numeric limits. Each limit specifies the largest permitted increase over the baseline in the indicated units. Equality passes. Omit unused limits. Explicit nulls, unknown keys, invalid types, empty mappings and policies disabling every check are errors.
+
+New tools are case-sensitive. Failure counts are compared separately for each tool. A missing success flag leads to insufficient evidence if it could change the decision. Missing trace-wide totals have the same effect for enabled limits. See the [regression reference](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/regression.md).
+
+JSON includes baseline and candidate agent labels, per-tool counts, `new_tools`, `removed_tools`, `new_failures`, `uncertain_failures`, `outcomes`, `summary` and `passed`. Each metric has `baseline`, `candidate` and signed `delta` fields. The comparison never includes arguments or results.
 
 ## Rule file version 1.0
 
@@ -177,6 +207,17 @@ Directory reports contain `reports` (one single-file report per valid trace), `e
 
 Reports hide argument values by default. File paths, agent labels, event IDs, tool names, field pointers and counters remain visible. Explicitly showing arguments can expose sensitive data. Source results remain hidden. Approval checks describe recorded decisions and cannot authorize live actions.
 
+### JUnit and selective redaction
+
+With 0.3.0, `check` and `compare` emit one JUnit XML document on standard output. Each outcome is a test case. Violations and insufficient evidence produce failures. An invalid trace in a directory produces an errored test case and exit code 2. A fatal single-file or configuration error goes to standard error.
+
+```sh
+agentstepcheck check traces/ --rules rules.yaml --format junit > checks.xml
+agentstepcheck check trace.json --rules rules.yaml --show-arguments --redact /customer_id --redact /payment/card
+```
+
+Use `--show-arguments` only with trusted output. Repeat `--redact` with JSON Pointers relative to each argument object. Each pointer masks that subtree in diagnostics, including expected values. Other fields remain visible. For arrays, use explicit indices such as `/items/0/id`. Wildcards have no special meaning. Protect every path that carries sensitive data. This leaves input files unchanged.
+
 ## Build from source
 
 From the [repository](https://github.com/SudathTennakoon/agentstepcheck) root, install the local CLI and try the bundled examples.
@@ -186,6 +227,7 @@ cargo install --locked --path crates/agentstepcheck-cli
 cd crates/agentstepcheck-cli
 agentstepcheck validate examples/pass.json
 agentstepcheck check examples/pass.json --rules examples/rules.yaml
+agentstepcheck compare examples/pass.json examples/pass.json -c examples/regression.yaml --format junit
 agentstepcheck check examples/fail.json --rules examples/rules.yaml --format json
 ```
 

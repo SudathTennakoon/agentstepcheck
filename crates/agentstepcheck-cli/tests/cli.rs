@@ -379,3 +379,164 @@ fn missing_and_malformed_inputs_are_execution_errors() {
         );
     }
 }
+
+#[test]
+fn compare_examples_yield_consistent_reports_and_exit_codes() {
+    let dir = Sandbox::new();
+    dir.put("a.json", PASS);
+    dir.put("b.json", FAIL);
+    dir.put(
+        "regression.yaml",
+        include_str!("../examples/regression.yaml"),
+    );
+    let run = |candidate, format, exit| {
+        dir.run(
+            &[
+                "compare",
+                "a.json",
+                candidate,
+                "--config",
+                "regression.yaml",
+                "--format",
+                format,
+            ],
+            exit,
+        )
+    };
+    let pass: Value = serde_json::from_slice(&run("a.json", "json", 0).stdout).unwrap();
+    assert_eq!(pass["passed"], true);
+    assert_eq!(pass["summary"]["passed"], 6);
+    let result = run("b.json", "json", 1);
+    let json: Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert!(result.stderr.is_empty());
+    assert_eq!(
+        json["summary"],
+        json!({"passed":2, "failed":4, "insufficient_evidence":0})
+    );
+    assert_eq!(json["new_failures"], json!(["refund"]));
+    assert_eq!(json["tokens"]["delta"], 4800);
+    assert_eq!(json["calls"]["delta"], 2);
+    let xml = String::from_utf8(run("b.json", "junit", 1).stdout).unwrap();
+    assert!(xml.contains(r#"<testsuites tests="6" failures="4" errors="0">"#));
+    let text = String::from_utf8(run("b.json", "text", 1).stdout).unwrap();
+    assert!(text.contains("delta 4800"));
+    for s in [xml, text, json.to_string()] {
+        assert!(!s.contains("ORD-123") && !s.contains("C-007"));
+        assert!(s.contains("NewFailure"));
+    }
+}
+
+#[test]
+fn compare_defaults_and_partial_policies_do_not_silently_drop_checks() {
+    let dir = Sandbox::new();
+    dir.put("a", EMPTY);
+    dir.put("b", PASS);
+    dir.run(&["compare", "a", "a"], 0);
+    let result = dir.run(&["compare", "a", "b"], 1);
+    assert!(
+        String::from_utf8(result.stdout)
+            .unwrap()
+            .contains("NewTool")
+    );
+    dir.put("p", "version: '1.0'\nregression: {max_tokens_increase: 0}");
+    let result = dir.run(&["compare", "a", "b", "-c", "p", "--format", "json"], 1);
+    let doc: Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(
+        doc["summary"],
+        json!({"passed":1,"failed":1,"insufficient_evidence":1})
+    );
+    dir.put("p", "version: '1.0'\nregression: {deny_new_tools: false}");
+    dir.run(&["compare", "a", "b", "-c", "p"], 0);
+}
+
+#[test]
+fn compare_rejects_bad_inputs_and_strictly_validates_policies() {
+    let dir = Sandbox::new();
+    dir.put("a", PASS);
+    dir.put("b", "{");
+    for args in [
+        &["compare", "a", "b"][..],
+        &["compare", "b", "a"],
+        &["compare", "a", "missing"],
+        &["compare", "a", "a", "-c", "missing"],
+    ] {
+        assert!(dir.run(args, 2).stdout.is_empty());
+    }
+    for source in [
+        "version: 1.0\nregression: {max_calls_increase: 1}",
+        "version: '2.0'\nregression: {max_calls_increase: 1}",
+        "version: '1.0'\nregression: {}",
+        "version: '1.0'\nregression: {deny_new_tools: true}\nextra: true",
+        "version: '1.0'\nregression: {max_calls_increase: 1, max_calls_increase: 2}",
+        "version: '1.0'\nregression: {max_calls_increase: null}",
+        "version: '1.0'\nregression: {max_calls_increase: -1}",
+        "version: '1.0'\nregression: {max_tokens_increase: 2.5}",
+        "version: '1.0'\nregression: {max_calls_increase: '42'}",
+        "version: '1.0'\nregression: {max_calls_increase: private-value}",
+        "version: '1.0'\nregression: {private-value: 1}",
+        "version: '1.0'\nregression: {deny_new_tools: 'false'}",
+        "version: '1.0'\nregression: {deny_new_tools: false, deny_new_failures: false}",
+        RULES,
+    ] {
+        dir.put("p", source);
+        let result = dir.run(&["compare", "a", "a", "-c", "p"], 2);
+        assert!(result.stdout.is_empty());
+        assert!(
+            !String::from_utf8(result.stderr)
+                .unwrap()
+                .contains("private-value")
+        );
+    }
+}
+
+#[test]
+fn check_junit_handles_invalid_files_and_distinct_duplicate_rules() {
+    let dir = Sandbox::new();
+    dir.put("a&b.json", EMPTY);
+    dir.put("bad.json", "{");
+    dir.put("rules.yaml", "version: '1.0'\nrules:\n - max_calls: {limit: 0}\n - max_calls: {limit: 1}\n - max_tokens: {limit: 10}");
+    let xml = String::from_utf8(dir.run(&["check", ".", "--format", "junit"], 2).stdout).unwrap();
+    assert!(xml.contains(r#"<testsuites tests="4" failures="1" errors="1">"#));
+    for part in [
+        "a&amp;b.json",
+        "bad.json",
+        "1 max_calls",
+        "2 max_calls",
+        "MissingUsage",
+        "InvalidTrace",
+    ] {
+        assert!(xml.contains(part), "{xml}");
+    }
+    dir.run(&["validate", "a&b.json", "--format", "junit"], 2);
+}
+
+#[test]
+fn check_redaction_requires_explicit_visibility_and_supports_multiple_paths() {
+    let dir = Sandbox::new();
+    dir.put("t", FAIL);
+    dir.put(
+        "rules.yaml",
+        "version: '1.0'\nrules: [{no_duplicate_calls: {}}]",
+    );
+    dir.run(&["check", "t", "--redact", "/customer_id"], 2);
+    dir.run(&["check", "t", "--show-arguments", "--redact", "bad"], 2);
+    for format in ["text", "json", "junit"] {
+        let r = dir.run(
+            &[
+                "check",
+                "t",
+                "--show-arguments",
+                "--redact",
+                "/customer_id",
+                "--redact",
+                "/payment",
+                "--format",
+                format,
+            ],
+            1,
+        );
+        let text = String::from_utf8(r.stdout).unwrap();
+        assert!(text.contains("[REDACTED]") && text.contains("ORD-123"));
+        assert!(!text.contains("C-007") && !text.contains("7200") && !text.contains("EUR"));
+    }
+}

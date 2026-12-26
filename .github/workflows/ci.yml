@@ -29,3 +29,5 @@ jobs:
       - run: cargo run --locked --example audit
       - name: Check CLI examples
         run: cargo run --locked -p agentstepcheck-cli -- check crates/agentstepcheck-cli/examples/pass.json --rules crates/agentstepcheck-cli/examples/rules.yaml --format json
+      - name: Compare a recording with its baseline
+        run: cargo run --locked -p agentstepcheck-cli -- compare crates/agentstepcheck-cli/examples/pass.json crates/agentstepcheck-cli/examples/pass.json --config crates/agentstepcheck-cli/examples/regression.yaml --format junit

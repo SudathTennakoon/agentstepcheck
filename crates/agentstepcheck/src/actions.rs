@@ -51,7 +51,7 @@ impl Rule<'_> {
         trace: &Trace,
         tool: &str,
         fields: &[&str],
-        redaction: Redaction,
+        redaction: Redaction<'_>,
     ) -> Outcome {
         let mut seen = HashSet::new();
         let mut missing = None;
@@ -68,7 +68,13 @@ impl Rule<'_> {
             if seen.contains(&tuple) {
                 let actual = match redaction {
                     Redaction::HideArguments => Value::from("[REDACTED]"),
-                    Redaction::ShowArguments => Value::Array(tuple.into_iter().cloned().collect()),
+                    _ => Value::Array(
+                        fields
+                            .iter()
+                            .zip(tuple)
+                            .map(|(path, value)| redaction.argument(path, value))
+                            .collect(),
+                    ),
                 };
                 return self.problem(
                     Code::DuplicateAction,

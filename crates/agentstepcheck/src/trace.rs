@@ -25,6 +25,13 @@ pub struct Usage {
     pub duration_ms: Option<u64>,
 }
 
+impl Usage {
+    /// Exact token count when both counters were recorded.
+    pub fn total_tokens(&self) -> Option<u128> {
+        Some(u128::from(self.input_tokens?) + u128::from(self.output_tokens?))
+    }
+}
+
 /// Validated, ordered observations. Construction and deserialization validate the same invariants.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "RawTrace")]

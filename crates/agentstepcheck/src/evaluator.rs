@@ -10,7 +10,12 @@ impl Trace {
     }
 
     /// Evaluate with an explicit argument visibility policy.
-    pub fn evaluate_with(&self, rules: &[Rule<'_>], redaction: Redaction) -> Result<Report, Error> {
+    pub fn evaluate_with(
+        &self,
+        rules: &[Rule<'_>],
+        redaction: Redaction<'_>,
+    ) -> Result<Report, Error> {
+        redaction.validate()?;
         if rules.is_empty() {
             return Err(Error::EmptyRules);
         }
@@ -81,7 +86,7 @@ impl Rule<'_> {
         )
     }
 
-    fn run(&self, trace: &Trace, redaction: Redaction) -> Outcome {
+    fn run(&self, trace: &Trace, redaction: Redaction<'_>) -> Outcome {
         let usage = trace.usage().copied().unwrap_or_default();
         match self {
             Self::ArgumentFrom(flow) | Self::ResultFrom(flow) => {
@@ -150,11 +155,7 @@ impl Rule<'_> {
             Self::Success(tool) => return self.success(trace, Some(tool)),
             Self::NoFailedCalls => return self.success(trace, None),
             Self::MaxTokens(limit) => {
-                let tokens = usage
-                    .input_tokens
-                    .zip(usage.output_tokens)
-                    .map(|(i, o)| u128::from(i) + u128::from(o));
-                return self.budget(*limit, tokens);
+                return self.budget(*limit, usage.total_tokens());
             }
             Self::MaxCostMicros(limit) => {
                 return self.budget(*limit, usage.cost_micros.map(u128::from));
@@ -171,7 +172,7 @@ impl Rule<'_> {
                             "repeated tool and arguments",
                             Some(call),
                             "distinct calls",
-                            redaction.argument(&call.args),
+                            redaction.argument("", &call.args),
                         );
                     }
                 }
@@ -273,7 +274,7 @@ impl Rule<'_> {
         tool: &str,
         field: &str,
         expected: Option<&Value>,
-        redaction: Redaction,
+        redaction: Redaction<'_>,
     ) -> Outcome {
         let mut seen = HashSet::new();
         let mut found = false;
@@ -291,8 +292,8 @@ impl Rule<'_> {
                         Code::ArgumentMismatch,
                         "argument differs",
                         Some(call),
-                        redaction.argument(want),
-                        redaction.argument(value),
+                        redaction.argument(field, want),
+                        redaction.argument(field, value),
                     );
                 }
             } else if !seen.insert(value) {
@@ -301,7 +302,7 @@ impl Rule<'_> {
                     "repeated argument",
                     Some(call),
                     "distinct values",
-                    redaction.argument(value),
+                    redaction.argument(field, value),
                 );
             }
         }

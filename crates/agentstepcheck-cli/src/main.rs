@@ -8,7 +8,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use agentstepcheck::{Redaction, Report, Rule, Summary, Trace};
+use agentstepcheck::{JUnitSuite, Redaction, Report, Rule, Summary, Trace};
 use clap::{Parser, Subcommand, ValueEnum};
 use serde::Serialize;
 use thiserror::Error;
@@ -40,12 +40,26 @@ enum Command {
         /// Include sensitive argument values in diagnostics. Use only with trusted output.
         #[arg(long)]
         show_arguments: bool,
+        /// Hide this argument JSON Pointer when showing arguments. Repeat for more fields.
+        #[arg(long = "redact", requires = "show_arguments", value_name = "POINTER")]
+        redact: Vec<String>,
+    },
+    /// Compare a baseline and candidate JSON trace. By default reject new tools and increased failures.
+    Compare {
+        baseline: PathBuf,
+        candidate: PathBuf,
+        /// Versioned YAML regression policy.
+        #[arg(short, long)]
+        config: Option<PathBuf>,
+        /// Output format for people or automation.
+        #[arg(long, value_enum, default_value_t = Format::Text)]
+        format: Format,
     },
     /// Validate the schema and event IDs of one JSON trace.
     Validate {
         input: PathBuf,
-        #[arg(long, value_enum, default_value_t = Format::Text)]
-        format: Format,
+        #[arg(long, value_enum, default_value_t = ValidationFormat::Text)]
+        format: ValidationFormat,
     },
     /// Create a starter rules.yaml without overwriting existing files.
     Init,
@@ -53,6 +67,13 @@ enum Command {
 
 #[derive(Clone, Copy, ValueEnum)]
 enum Format {
+    Text,
+    Json,
+    Junit,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum ValidationFormat {
     Text,
     Json,
 }
@@ -152,7 +173,11 @@ fn json(out: &mut impl Write, value: &impl Serialize) -> Result<(), Error> {
     Ok(())
 }
 
-fn check_file(path: &Path, rules: &[Rule<'_>], visibility: Redaction) -> Result<Checked, Error> {
+fn check_file(
+    path: &Path,
+    rules: &[Rule<'_>],
+    visibility: Redaction<'_>,
+) -> Result<Checked, Error> {
     let trace = read_trace(path)?;
     let report = trace.evaluate_with(rules, visibility)?;
     Ok(Checked {
@@ -166,7 +191,7 @@ fn check(
     input: &Path,
     rules_path: &Path,
     format: Format,
-    visibility: Redaction,
+    visibility: Redaction<'_>,
     out: &mut impl Write,
 ) -> Result<ExitCode, Error> {
     let source = fs::read_to_string(rules_path).map_err(file_error(rules_path))?;
@@ -183,6 +208,7 @@ fn check(
         match format {
             Format::Text => writeln!(out, "{}", result.report)?,
             Format::Json => json(out, &result)?,
+            Format::Junit => writeln!(out, "{}", result.report.to_junit_xml())?,
         }
         return Ok(if result.passed {
             ExitCode::SUCCESS
@@ -212,6 +238,20 @@ fn check(
     }
     match format {
         Format::Json => json(out, &batch)?,
+        Format::Junit => {
+            let suites: Vec<_> = batch
+                .reports
+                .iter()
+                .map(|r| JUnitSuite::new(r.path.to_string_lossy(), &r.report.outcomes))
+                .chain(
+                    batch
+                        .errors
+                        .iter()
+                        .map(|e| JUnitSuite::error(e.path.to_string_lossy(), &e.error)),
+                )
+                .collect();
+            writeln!(out, "{}", JUnitSuite::to_xml(&suites))?;
+        }
         Format::Text => {
             for checked in &batch.reports {
                 writeln!(
@@ -251,25 +291,51 @@ fn run(command: Command, out: &mut impl Write) -> Result<ExitCode, Error> {
             rules,
             format,
             show_arguments,
+            redact,
         } => {
-            let visibility = if show_arguments {
+            let pointers: Vec<_> = redact.iter().map(String::as_str).collect();
+            let visibility = if !pointers.is_empty() {
+                Redaction::HideFields(&pointers)
+            } else if show_arguments {
                 Redaction::ShowArguments
             } else {
                 Redaction::HideArguments
             };
             return check(&input, &rules, format, visibility, out);
         }
+        Command::Compare {
+            baseline,
+            candidate,
+            config,
+            format,
+        } => {
+            let policy = if let Some(path) = config {
+                let source = fs::read_to_string(&path).map_err(file_error(&path))?;
+                config::regression(&source).map_err(|source| Error::Config { path, source })?
+            } else {
+                Default::default()
+            };
+            let report = read_trace(&baseline)?.compare(&read_trace(&candidate)?, &policy)?;
+            match format {
+                Format::Text => writeln!(out, "{report}")?,
+                Format::Json => json(out, &report)?,
+                Format::Junit => writeln!(out, "{}", report.to_junit_xml())?,
+            }
+            if !report.passed() {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
         Command::Validate { input, format } => {
             let trace = read_trace(&input)?;
             match format {
-                Format::Text => writeln!(
+                ValidationFormat::Text => writeln!(
                     out,
                     "Valid trace {} (schema {}, {} events)",
                     input.display(),
                     trace.version(),
                     trace.events().len()
                 )?,
-                Format::Json => json(
+                ValidationFormat::Json => json(
                     out,
                     &serde_json::json!({"valid":true,"path":input,"version":trace.version(),"events":trace.events().len()}),
                 )?,

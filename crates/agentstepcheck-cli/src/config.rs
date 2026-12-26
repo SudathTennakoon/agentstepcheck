@@ -1,6 +1,6 @@
 //! Decode the YAML data model first so quoted strings and numeric values stay distinct.
 //! Borrow tool names and pointers from that document for the entire batch.
-use agentstepcheck::{Comparison, Flow, Rule};
+use agentstepcheck::{Comparison, Flow, RegressionPolicy, Rule};
 use serde::Deserialize;
 use serde_json::Value;
 use serde_saphyr::{MergeKeyPolicy, NonFiniteFloatPolicy, Options};
@@ -14,6 +14,12 @@ pub enum ConfigError {
     Document,
     #[error("unsupported rules version, expected the string \"1.0\"")]
     Version,
+    #[error("expected version: \"1.0\" and a non-empty regression mapping")]
+    RegressionDocument,
+    #[error(
+        "invalid regression setting, expected known names with unsigned integer limits or boolean switches"
+    )]
+    RegressionSetting,
     #[error("rule {index}: {message}")]
     Rule { index: usize, message: String },
 }
@@ -34,6 +40,21 @@ pub fn parse(input: &str) -> Result<Value, ConfigError> {
             .unwrap_or_default();
         ConfigError::Yaml(at)
     })
+}
+
+pub fn regression(input: &str) -> Result<RegressionPolicy, ConfigError> {
+    let doc = parse(input)?;
+    let settings = doc
+        .get("regression")
+        .filter(|_| doc.as_object().is_some_and(|o| o.len() == 2) && doc["version"] == "1.0")
+        .and_then(Value::as_object)
+        .filter(|m| !m.is_empty())
+        .ok_or(ConfigError::RegressionDocument)?;
+    // Explicit null must never silently turn off a configured threshold.
+    if settings.values().any(Value::is_null) {
+        return Err(ConfigError::RegressionSetting);
+    }
+    RegressionPolicy::deserialize(&doc["regression"]).map_err(|_| ConfigError::RegressionSetting)
 }
 
 #[derive(Deserialize)]

@@ -171,7 +171,7 @@ impl Rule<'_> {
 }
 
 // serde_json resolves a pointer but does not reject all invalid escape sequences.
-fn valid_pointer(field: &str) -> bool {
+pub(crate) fn valid_pointer(field: &str) -> bool {
     if !field.is_empty() && !field.starts_with('/') {
         return false;
     }
