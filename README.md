@@ -4,14 +4,14 @@
 
 AgentStepCheck checks recorded AI agent behaviour against 22 deterministic rules and compares new recordings with a baseline. Catch duplicate refunds, missing approvals, new tool failures and budget increases. Evaluation runs locally without a model, API keys, network access, database or async runtime.
 
-**Version 0.3.0 is available on crates.io** for both the library and CLI. This release adds [regression testing](#regression-testing), JUnit XML reports and selective field redaction.
+**Version 0.3.1 is available on crates.io.** The library and CLI support [regression testing](#regression-testing), JUnit XML reports and selective field redaction.
 
 ## Choose a crate
 
 | If you want to… | Crate | Published version | Quick start |
 | --- | --- | --- | --- |
-| Write assertions in Rust tests or build a reporting app | [`agentstepcheck`](https://crates.io/crates/agentstepcheck/0.3.0) | **0.3.0** | [Rust library](#rust-library) |
-| Check and compare JSON traces from a terminal or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli/0.3.0) | **0.3.0** | [Command line](#command-line) |
+| Write assertions in Rust tests or build a reporting app | [`agentstepcheck`](https://crates.io/crates/agentstepcheck/0.3.1) | **0.3.1** | [Rust library](#rust-library) |
+| Check and compare JSON traces from a terminal or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli/0.3.1) | **0.3.1** | [Command line](#command-line) |
 
 **Install only the crate you need.** The CLI includes the library. Run `agentstepcheck` in a shell or import `use agentstepcheck::Trace;` in Rust.
 
@@ -22,24 +22,24 @@ With stable Rust and Cargo installed, choose the command for your workflow.
 **Rust tests** — run this in the project that will use the library.
 
 ```sh
-cargo add agentstepcheck@0.3.0 --dev
+cargo add agentstepcheck@0.3.1 --dev
 ```
 
 This adds the following entry to `Cargo.toml`. For an application that evaluates traces at runtime, omit `--dev` and use `[dependencies]`.
 
 ```toml
 [dev-dependencies]
-agentstepcheck = "0.3.0"
+agentstepcheck = "0.3.1"
 ```
 
 **Command line** — run this from any directory. Make sure Cargo’s bin directory is on your `PATH`.
 
 ```sh
-cargo install agentstepcheck-cli --version 0.3.0 --locked
+cargo install agentstepcheck-cli --version 0.3.1 --locked
 agentstepcheck --version
 ```
 
-The version command prints `agentstepcheck 0.3.0`.
+The version command prints `agentstepcheck 0.3.1`.
 
 ## Example trace
 
@@ -169,7 +169,7 @@ cargo test --test refund
 
 These assertions check the same four conditions as `refund.yaml`. For an in-memory recording, use `Trace::from_json(json)` or construct events with `Trace::new(vec![Event::ToolCall(call)])`. All three paths validate the events. Use `trace.to_json()?` to export the full recording, including sensitive data.
 
-See the [Rust API documentation](https://docs.rs/agentstepcheck/0.3.0/agentstepcheck/) for types and method signatures.
+See the [Rust API documentation](https://docs.rs/agentstepcheck/0.3.1/agentstepcheck/) for types and method signatures.
 
 ### Check a refund against its own order
 
@@ -216,7 +216,7 @@ Reports include the agent, event count, ordered outcomes and summary counts. Eac
 
 **Privacy.** Reports and assertion messages hide expected and observed argument values by default. Tool names, pointers, agent labels, event IDs and usage counters remain visible. Keep secrets out of those fields. Only use `trace.evaluate_with(&rules, Redaction::ShowArguments)` for trusted output. This can reveal matching argument values. Source results remain hidden. Protect raw traces, parser errors and debug representations of traces and rules separately.
 
-With 0.3.0, use `trace.evaluate_with(&rules, Redaction::HideFields(&["/customer_id", "/payment/card"]))?` to show other arguments while hiding selected fields. Paths are JSON Pointers relative to each argument object. This also masks expected values and nested fields in larger objects. Include every path where sensitive data can appear. Comparison reports never include arguments or results.
+Use `trace.evaluate_with(&rules, Redaction::HideFields(&["/customer_id", "/payment/card"]))?` to show other arguments while hiding selected fields. Paths are JSON Pointers relative to each argument object. This also masks expected values and nested fields in larger objects. Include every path where sensitive data can appear. Comparison reports never include arguments or results.
 
 ## JSON schema 1.0
 
@@ -296,7 +296,7 @@ For a project that stores traces under `traces/` and a policy at `refund.yaml`, 
 
 ```yaml
 - name: Install AgentStepCheck CLI
-  run: cargo install agentstepcheck-cli --version 0.3.0 --locked
+  run: cargo install agentstepcheck-cli --version 0.3.1 --locked
 - name: Check recorded traces
   run: agentstepcheck check traces/ --rules refund.yaml --format json > report.json
 ```
@@ -305,7 +305,7 @@ This repository’s [workflow](https://github.com/SudathTennakoon/agentstepcheck
 
 ## Scope and roadmap
 
-After 0.3.0, the planned milestones are extensibility and integrations in 0.4.0, Python, JavaScript and TypeScript in 0.5.0, production readiness in 0.6.0 and a stable API in 1.0.0.
+The planned milestones are extensibility and integrations in 0.4.0, Python, JavaScript and TypeScript in 0.5.0, production readiness in 0.6.0 and a stable API in 1.0.0.
 
 A recording can only show observed behaviour. AgentStepCheck cannot authorize actions, block tool execution or prove that a trace is complete. Traces are held in memory. Ordering checks do not correlate independent transactions.
 

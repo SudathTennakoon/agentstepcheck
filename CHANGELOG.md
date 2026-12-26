@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 — 2026-12-26
+
+- Updated both crates.io READMEs with installation commands for 0.3.1 and working regression examples. The library and CLI behave the same as in 0.3.0.
+
 ## 0.3.0 — 2026-12-26
 
 Published [`agentstepcheck` 0.3.0](https://crates.io/crates/agentstepcheck/0.3.0) and [`agentstepcheck-cli` 0.3.0](https://crates.io/crates/agentstepcheck-cli/0.3.0) on crates.io.

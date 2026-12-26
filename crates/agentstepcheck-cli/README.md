@@ -4,14 +4,14 @@
 
 AgentStepCheck checks recorded AI agent behaviour against YAML rules. Use it in a terminal or CI to catch unapproved refunds, repeated actions and budget overruns. Checks run locally and never execute the recorded tools.
 
-**Version 0.3.0 is available on crates.io.** Use [`compare`](#compare-two-runs) to catch regressions between recordings, export [JUnit XML](#junit-and-selective-redaction) for CI and hide selected argument fields in diagnostics.
+**Version 0.3.1 is available on crates.io.** Use [`compare`](#compare-two-runs) to catch regressions between recordings, export [JUnit XML](#junit-and-selective-redaction) for CI and hide selected argument fields in diagnostics.
 
 ## Choose a crate
 
 | Workflow | Crate | Version | Install |
 | --- | --- | --- | --- |
-| Check and compare JSON traces from a shell or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli/0.3.0) | **0.3.0** | `cargo install agentstepcheck-cli --version 0.3.0 --locked` |
-| Write assertions in Rust tests | [`agentstepcheck`](https://crates.io/crates/agentstepcheck/0.3.0) | **0.3.0** | `cargo add agentstepcheck@0.3.0 --dev` |
+| Check and compare JSON traces from a shell or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli/0.3.1) | **0.3.1** | `cargo install agentstepcheck-cli --version 0.3.1 --locked` |
+| Write assertions in Rust tests | [`agentstepcheck`](https://crates.io/crates/agentstepcheck/0.3.1) | **0.3.1** | `cargo add agentstepcheck@0.3.1 --dev` |
 
 The CLI includes the Rust library and supports all 22 rules. You only need one installation. For Rust examples, see the [library guide](https://github.com/SudathTennakoon/agentstepcheck#rust-library).
 
@@ -20,11 +20,11 @@ The CLI includes the Rust library and supports all 22 rules. You only need one i
 With stable Rust and Cargo installed, run the following from any directory. Make sure Cargo’s bin directory is on your `PATH`.
 
 ```sh
-cargo install agentstepcheck-cli --version 0.3.0 --locked
+cargo install agentstepcheck-cli --version 0.3.1 --locked
 agentstepcheck --version
 ```
 
-The package is named `agentstepcheck-cli`. The installed command prints `agentstepcheck 0.3.0`.
+The package is named `agentstepcheck-cli`. The installed command prints `agentstepcheck 0.3.1`.
 
 ## Check a refund
 
@@ -202,7 +202,7 @@ Directory reports contain `reports` (one single-file report per valid trace), `e
 
 ```yaml
 - name: Install AgentStepCheck CLI
-  run: cargo install agentstepcheck-cli --version 0.3.0 --locked
+  run: cargo install agentstepcheck-cli --version 0.3.1 --locked
 - name: Check recorded traces
   run: agentstepcheck check traces/ --rules rules.yaml --format json > report.json
 ```
