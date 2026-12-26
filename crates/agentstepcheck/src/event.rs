@@ -7,7 +7,7 @@ use serde_json::Value;
 pub enum Event {
     /// An attempted tool invocation, including failed attempts.
     ToolCall(ToolCall),
-    /// A recorded decision. Approval enforcement is outside the 0.1 rules.
+    /// A recorded decision. Checked by [`crate::Rule::Approved`].
     Approval(Approval),
 }
 

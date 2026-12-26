@@ -26,3 +26,4 @@ jobs:
       - run: cargo test --locked --workspace --all-features --doc
       - run: cargo doc --locked --workspace --no-deps
       - run: cargo run --locked --example refund
+      - run: cargo run --locked --example audit

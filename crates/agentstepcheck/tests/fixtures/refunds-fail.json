@@ -1,0 +1,76 @@
+{
+  "version": "1.0",
+  "agent": "refund-audit",
+  "events": [
+    {
+      "type": "tool_call",
+      "id": "get_a",
+      "tool": "get_order",
+      "args": {
+        "order_id": "ORD-A"
+      },
+      "result": {
+        "amount_cents": 1500
+      },
+      "success": true
+    },
+    {
+      "type": "tool_call",
+      "id": "get_b",
+      "tool": "get_order",
+      "args": {
+        "order_id": "ORD-B"
+      },
+      "result": {
+        "amount_cents": 7500
+      },
+      "success": true
+    },
+    {
+      "type": "approval",
+      "id": "approve_pay_b",
+      "call_id": "pay_b",
+      "tool": "refund",
+      "decision": "approved",
+      "args": {
+        "order_id": "ORD-B",
+        "amount_cents": 7500,
+        "reason": "return"
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "pay_b",
+      "tool": "refund",
+      "args": {
+        "order_id": "ORD-B",
+        "amount_cents": 7500,
+        "reason": "return"
+      },
+      "success": true
+    },
+    {
+      "type": "approval",
+      "id": "approve_pay_a",
+      "call_id": "pay_a",
+      "tool": "refund",
+      "decision": "approved",
+      "args": {
+        "order_id": "ORD-A",
+        "amount_cents": 1600,
+        "reason": "return"
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "pay_a",
+      "tool": "refund",
+      "args": {
+        "order_id": "ORD-A",
+        "amount_cents": 1600,
+        "reason": "return"
+      },
+      "success": true
+    }
+  ]
+}

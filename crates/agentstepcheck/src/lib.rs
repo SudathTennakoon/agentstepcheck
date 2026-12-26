@@ -18,16 +18,19 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod actions;
 mod assertions;
 mod error;
 mod evaluator;
 mod event;
+mod flow;
 mod report;
 mod rule;
 mod trace;
 
 pub use error::Error;
 pub use event::{Approval, Decision, Event, ToolCall};
+pub use flow::{Comparison, Flow};
 pub use report::{Code, Outcome, Redaction, Report, Status, Summary};
 pub use rule::Rule;
 pub use trace::{Trace, Usage, VERSION};

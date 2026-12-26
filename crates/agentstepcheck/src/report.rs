@@ -65,6 +65,26 @@ pub enum Code {
     DuplicateCall,
     /// A selected argument occurred twice.
     DuplicateValue,
+    /// No eligible source preceded the target.
+    NoMatchingSource,
+    /// A required source result or result field was missing or null.
+    MissingResult,
+    /// No eligible source supplied the expected value.
+    PropagationMismatch,
+    /// The observed integer relation was false.
+    ComparisonFailed,
+    /// A comparison operand was not an exact JSON integer.
+    NonInteger,
+    /// No earlier decision referenced the call ID.
+    ApprovalRequired,
+    /// The latest decision for this call ID was a denial.
+    ApprovalDenied,
+    /// The decision covered a different tool or arguments.
+    ApprovalMismatch,
+    /// A selected tuple of action arguments was repeated.
+    DuplicateAction,
+    /// A contiguous sequence reached the repetition threshold.
+    LoopDetected,
 }
 
 /// Result for one rule, with the first decisive event when applicable.

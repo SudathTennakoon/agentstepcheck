@@ -32,7 +32,7 @@ impl Trace {
 }
 
 impl Rule<'_> {
-    fn passed(&self) -> Outcome {
+    pub(crate) fn passed(&self) -> Outcome {
         Outcome {
             rule: self.name(),
             status: Status::Passed,
@@ -44,7 +44,7 @@ impl Rule<'_> {
         }
     }
 
-    fn problem(
+    pub(crate) fn problem(
         &self,
         code: Code,
         reason: &str,
@@ -56,6 +56,7 @@ impl Rule<'_> {
             Code::MissingTool
             | Code::MissingOutcome
             | Code::MissingArgument
+            | Code::MissingResult
             | Code::MissingUsage => Status::InsufficientEvidence,
             _ => Status::Failed,
         };
@@ -70,7 +71,7 @@ impl Rule<'_> {
         }
     }
 
-    fn absent(&self, tool: &str) -> Outcome {
+    pub(crate) fn absent(&self, tool: &str) -> Outcome {
         self.problem(
             Code::MissingTool,
             "tool was not observed",
@@ -83,6 +84,20 @@ impl Rule<'_> {
     fn run(&self, trace: &Trace, redaction: Redaction) -> Outcome {
         let usage = trace.usage().copied().unwrap_or_default();
         match self {
+            Self::ArgumentFrom(flow) | Self::ResultFrom(flow) => {
+                return self.check_flow(trace, *flow, None, redaction);
+            }
+            Self::CompareResult(flow, op) | Self::CompareArgument(flow, op) => {
+                return self.check_flow(trace, *flow, Some(*op), redaction);
+            }
+            Self::Approved(tool) => return self.approvals(trace, tool),
+            Self::UniqueByFields(tool, fields) => {
+                return self.unique_fields(trace, tool, fields, redaction);
+            }
+            Self::NoLoops {
+                repetitions,
+                max_period,
+            } => return self.loops(trace, *repetitions, *max_period),
             Self::Called(tool) => {
                 if !trace.calls().any(|c| c.tool == *tool) {
                     return self.problem(

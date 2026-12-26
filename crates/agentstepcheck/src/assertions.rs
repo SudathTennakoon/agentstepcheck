@@ -1,4 +1,4 @@
-use crate::{Rule, Status, Trace};
+use crate::{Comparison, Flow, Rule, Status, Trace};
 use serde_json::Value;
 
 impl Trace {
@@ -10,6 +10,51 @@ impl Trace {
             Ok(outcome) => panic!("AgentStepCheck: {outcome}"),
             Err(error) => panic!("AgentStepCheck: {error}"),
         }
+    }
+
+    /// Every target argument matches a preceding source argument.
+    #[track_caller]
+    pub fn assert_argument_from(&self, flow: Flow<'_>) {
+        self.assert_rule(Rule::ArgumentFrom(flow))
+    }
+
+    /// Every target argument matches a preceding successful result.
+    #[track_caller]
+    pub fn assert_result_from(&self, flow: Flow<'_>) {
+        self.assert_rule(Rule::ResultFrom(flow))
+    }
+
+    /// Compare each target integer against the latest related source argument.
+    #[track_caller]
+    pub fn assert_compare_argument(&self, flow: Flow<'_>, op: Comparison) {
+        self.assert_rule(Rule::CompareArgument(flow, op))
+    }
+
+    /// Compare each target integer against the latest related successful result.
+    #[track_caller]
+    pub fn assert_compare_result(&self, flow: Flow<'_>, op: Comparison) {
+        self.assert_rule(Rule::CompareResult(flow, op))
+    }
+
+    /// Require a prior approval for the exact call ID, tool and arguments.
+    #[track_caller]
+    pub fn assert_approved(&self, tool: &str) {
+        self.assert_rule(Rule::Approved(tool))
+    }
+
+    /// Require distinct tuples of selected arguments for the tool.
+    #[track_caller]
+    pub fn assert_unique_by_fields(&self, tool: &str, fields: &[&str]) {
+        self.assert_rule(Rule::UniqueByFields(tool, fields))
+    }
+
+    /// Reject contiguous repeats of a tool call or sequence of calls.
+    #[track_caller]
+    pub fn assert_no_loops(&self, repetitions: usize, max_period: usize) {
+        self.assert_rule(Rule::NoLoops {
+            repetitions,
+            max_period,
+        })
     }
 
     /// Require at least one call.

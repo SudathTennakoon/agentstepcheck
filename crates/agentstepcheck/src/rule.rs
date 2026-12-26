@@ -1,4 +1,4 @@
-use crate::Error;
+use crate::{Comparison, Error, Flow};
 use serde_json::Value;
 use std::fmt;
 
@@ -36,6 +36,25 @@ pub enum Rule<'a> {
     NoDuplicateCalls,
     /// The argument at this pointer is distinct across all matching calls.
     UniqueBy(&'a str, &'a str),
+    /// Every target argument matches a preceding source argument.
+    ArgumentFrom(Flow<'a>),
+    /// Every target argument matches a preceding successful result.
+    ResultFrom(Flow<'a>),
+    /// Compare each target integer against the latest related source argument.
+    CompareArgument(Flow<'a>, Comparison),
+    /// Compare each target integer against the latest related successful result.
+    CompareResult(Flow<'a>, Comparison),
+    /// Require a prior approval for the exact call ID, tool and arguments.
+    Approved(&'a str),
+    /// Require distinct tuples of selected arguments for the tool.
+    UniqueByFields(&'a str, &'a [&'a str]),
+    /// Reject contiguous repeats of a tool call or sequence of calls.
+    NoLoops {
+        /// Number of consecutive copies that triggers a violation, at least two.
+        repetitions: usize,
+        /// Largest sequence length to examine, at least one.
+        max_period: usize,
+    },
 }
 
 impl Rule<'_> {
@@ -57,6 +76,13 @@ impl Rule<'_> {
             Self::MaxDurationMs(_) => "max_duration_ms",
             Self::NoDuplicateCalls => "no_duplicate_calls",
             Self::UniqueBy(..) => "unique_by",
+            Self::ArgumentFrom(..) => "argument_from",
+            Self::ResultFrom(..) => "result_from",
+            Self::CompareArgument(..) => "compare_argument",
+            Self::CompareResult(..) => "compare_result",
+            Self::Approved(..) => "approved",
+            Self::UniqueByFields(..) => "unique_by_fields",
+            Self::NoLoops { .. } => "no_loops",
         }
     }
 
@@ -81,7 +107,57 @@ impl Rule<'_> {
                 }
                 tool
             }
-            Self::Called(tool)
+            Self::ArgumentFrom(flow)
+            | Self::ResultFrom(flow)
+            | Self::CompareArgument(flow, _)
+            | Self::CompareResult(flow, _) => {
+                if flow.source.trim().is_empty()
+                    || flow.target.trim().is_empty()
+                    || flow.source == flow.target
+                {
+                    return Err(invalid("provide two different, nonblank tools"));
+                }
+                if !valid_pointer(flow.source_field)
+                    || !valid_pointer(flow.target_field)
+                    || flow
+                        .keys
+                        .is_some_and(|(a, b)| !valid_pointer(a) || !valid_pointer(b))
+                {
+                    return Err(invalid("invalid JSON Pointer"));
+                }
+                if flow.keys.is_none()
+                    && matches!(self, Self::CompareArgument(..) | Self::CompareResult(..))
+                {
+                    return Err(invalid(
+                        "integer comparisons require a correlation key via Flow::by",
+                    ));
+                }
+                return Ok(());
+            }
+            Self::NoLoops {
+                repetitions,
+                max_period,
+            } => {
+                if *repetitions < 2 || *max_period == 0 {
+                    return Err(invalid(
+                        "repetitions must be at least 2 and max_period must be positive",
+                    ));
+                }
+                return Ok(());
+            }
+            Self::UniqueByFields(tool, fields) => {
+                let mut seen = std::collections::HashSet::new();
+                if fields.is_empty()
+                    || fields
+                        .iter()
+                        .any(|field| !valid_pointer(field) || !seen.insert(*field))
+                {
+                    return Err(invalid("provide one or more distinct JSON Pointers"));
+                }
+                tool
+            }
+            Self::Approved(tool)
+            | Self::Called(tool)
             | Self::NeverCalled(tool)
             | Self::Success(tool)
             | Self::CallCount(tool, _) => tool,
@@ -111,6 +187,21 @@ fn valid_pointer(field: &str) -> bool {
 impl fmt::Display for Rule<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::ArgumentFrom(flow) => flow.describe(f, "args", None),
+            Self::ResultFrom(flow) => flow.describe(f, "result", None),
+            Self::CompareArgument(flow, op) => flow.describe(f, "args", Some(*op)),
+            Self::CompareResult(flow, op) => flow.describe(f, "result", Some(*op)),
+            Self::Approved(tool) => write!(f, "require prior approval for every {tool:?} call"),
+            Self::UniqueByFields(tool, fields) => {
+                write!(f, "require distinct {fields:?} tuples for {tool:?}")
+            }
+            Self::NoLoops {
+                repetitions,
+                max_period,
+            } => write!(
+                f,
+                "avoid {repetitions} consecutive copies of sequences up to {max_period} calls"
+            ),
             Self::Called(tool) => write!(f, "call {tool:?} at least once"),
             Self::NeverCalled(tool) => write!(f, "never call {tool:?}"),
             Self::CallCount(tool, n) => write!(f, "call {tool:?} exactly {n} times"),

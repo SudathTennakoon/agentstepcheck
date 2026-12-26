@@ -37,6 +37,40 @@ Object key order is immaterial. Array order matters. Strings and numbers are dis
 
 Token checks require both input and output counts. The sum is computed in a wider integer. A total beyond the unsigned 64-bit range fails every supported limit and is reported as an exact decimal string. Other totals are JSON integers.
 
+## Cross-call rules
+
+`Flow::new(source, source_field, target, target_field)` specifies two distinct tool names and two JSON Pointers. The target pointer always reads the target arguments. Every target attempt is checked against only the preceding calls. Intervening tools and approval records are ignored. Missing targets give `MissingTool`. A target without an eligible earlier source gives `NoMatchingSource`, including a target that occurs before the first eligible source.
+
+- `ArgumentFrom(flow)` checks whether a target argument appears among prior source arguments. An argument is observable even if the source invocation failed. Use `Success` as a separate rule when the source must succeed.
+- `ResultFrom(flow)` reads the corresponding field of a successful source result. Only explicit `success: true` contributes a result. A failed call is skipped. Unknown success cannot supply a value.
+- Without a correlation key, any eligible earlier value can match. For example, two searches may precede two emails sent in reverse order. A value may be reused. Pair the flow with a uniqueness check for one-time actions.
+- `flow.by(source_key, target_key)` restricts the comparison to the latest eligible source with the same non-null key. Both key pointers read **arguments**, even in result rules. A later successful result with a missing field supersedes an older complete result for that key. An unknown or failed outcome never replaces a successful result.
+- Unequal values give `PropagationMismatch`. An absent or null required value gives `MissingArgument` or `MissingResult`. If a source has unknown success and no successful source can establish the relation, the outcome can be `MissingOutcome`. In an unkeyed search, a known match suffices. If no value matches and an incomplete source could supply it, the evidence is insufficient. A missing source key similarly leaves an otherwise unmatched target inconclusive.
+
+## Business comparisons
+
+`CompareArgument(flow, op)` and `CompareResult(flow, op)` require `Flow::by` to prevent accidentally comparing unrelated transactions. They use the same source eligibility and missing-value rules as the corresponding propagation checks. The expression is always **target op source**. For example,
+
+```rust
+let limit = Flow::new("get_order", "/amount_cents", "refund", "/amount_cents")
+    .by("/order_id", "/order_id");
+trace.assert_compare_result(limit, Comparison::Le);
+```
+
+The six operators are `Eq`, `Ne`, `Lt`, `Le`, `Gt` and `Ge`. Comparisons widen signed and unsigned 64-bit JSON integers to `i128`. There is no floating-point conversion, string parsing or script execution. A false relation gives `ComparisonFailed`. Non-integer operands, including decimal numbers, give `NonInteger`. These rules compare individual calls and never sum amounts across targets.
+
+## Approvals and duplicate actions
+
+`Approved(tool)` requires the latest earlier decision referencing each invocation ID to be approved and to match the tool and complete argument object. This checks all attempts, including failures. A later denial revokes an earlier grant for that ID. A new matching grant can supersede a denial. No prior decision gives `ApprovalRequired`, a denial gives `ApprovalDenied` and a different tool or arguments give `ApprovalMismatch`. An approval cannot be reused for a retry with a different ID. Approval checks inspect a recording and cannot enforce runtime permissions or verify who wrote it.
+
+`UniqueByFields(tool, fields)` compares tuples of selected argument values across the trace. For example, two refunds with the same order and reason give `DuplicateAction` even if their retry counters differ. Each tuple member uses structural JSON equality, including explicit nulls. Missing fields give `MissingArgument` unless a duplicate is proven. Empty lists, repeated pointers and malformed pointers are invalid. Both action rules require at least one target call or return `MissingTool`.
+
+## Loops
+
+`NoLoops { repetitions, max_period }` examines contiguous blocks of tool invocations. Each invocation is identified by its tool name and full arguments, regardless of success, result, ID or duration. Approval events are skipped. The threshold is inclusive, so three repetitions with a maximum period of two reject both `A A A` and `A B A B A B`. An intervening different call breaks the sequence.
+
+The first completing event gives `LoopDetected`. The report includes the shortest matching period at that event and the repetition count. Thresholds below two and periods below one are invalid. An empty trace passes. For a trace of n calls the detector uses O(n) auxiliary space and examines at most O(n × max_period) pairs. Use a small period for long traces.
+
 ## Diagnostic codes
 
-`Passed` indicates satisfaction. `MissingTool`, `MissingOutcome`, `MissingArgument` and `MissingUsage` mean insufficient evidence. All other codes above indicate violations. Compare structured codes and status in automation. The prose is intended for people.
+`Passed` indicates satisfaction. `MissingTool`, `MissingOutcome`, `MissingArgument`, `MissingResult` and `MissingUsage` mean insufficient evidence. All other codes above indicate violations. Compare structured codes and status in automation. The prose is intended for people.
