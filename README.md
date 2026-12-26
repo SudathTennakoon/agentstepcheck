@@ -2,92 +2,137 @@
 
 **Test every step your AI agent takes.**
 
-AgentStepCheck 0.2.0 is a Rust library for deterministic tests of recorded agent behaviour. Use it to catch a double refund, a booking made before a search, a failed test run, or an unexpected increase in token usage.
+AgentStepCheck checks recorded AI agent behaviour against 22 deterministic rules. Catch a duplicate refund, a tool call made without approval, or a run that exceeds its token budget. Evaluation runs locally without a model, API keys, network access, database or async runtime.
 
-Evaluation runs locally with no model, API keys, network access, database, or async runtime. The core depends on `serde`, `serde_json` and `thiserror`.
+## Choose a crate
+
+| If you want to… | Install | Version | Quick start |
+| --- | --- | --- | --- |
+| Write assertions in Rust tests or build a reporting app | [`agentstepcheck`](https://crates.io/crates/agentstepcheck) | **0.2.0** | [Rust library](#rust-library) |
+| Check JSON traces from a terminal or CI using YAML rules | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli) | **0.1.0** | [Command line](#command-line) |
+
+The two crates have independent release versions. CLI 0.1.0 uses library 0.2.0 and supports all 22 rules. **Install only the crate you need.** Cargo includes the library when you install the CLI. The executable is named `agentstepcheck`.
+
+## Installation
+
+With stable Rust and Cargo installed, choose the command for your workflow.
+
+**Rust tests** — run this in the project that will use the library.
+
+```sh
+cargo add agentstepcheck@0.2.0 --dev
+```
+
+This adds the following entry to `Cargo.toml`. For an application that evaluates traces at runtime, omit `--dev` and use `[dependencies]`.
+
+```toml
+[dev-dependencies]
+agentstepcheck = "0.2.0"
+```
+
+**Command line** — run this from any directory. Make sure Cargo’s bin directory is on your `PATH`.
+
+```sh
+cargo install agentstepcheck-cli
+agentstepcheck --version
+```
+
+The version command prints `agentstepcheck 0.1.0`. To install that exact CLI release in CI, use `cargo install agentstepcheck-cli --version 0.1.0 --locked`.
+
+## Example trace
+
+Save this as `trace.json` in your working directory. For the Rust example, use the directory containing your project’s `Cargo.toml`. The agent looks up an order, gets approval and issues one refund.
+
+```json
+{
+  "version": "1.0",
+  "agent": "support",
+  "events": [
+    {
+      "type": "tool_call", "id": "lookup", "tool": "get_order",
+      "args": { "order_id": "42" },
+      "result": { "amount_cents": 10000 },
+      "success": true
+    },
+    {
+      "type": "approval", "id": "approval-1", "call_id": "pay",
+      "tool": "refund", "decision": "approved",
+      "args": { "order_id": "42", "amount_cents": 5000, "reason": "return" }
+    },
+    {
+      "type": "tool_call", "id": "pay", "tool": "refund",
+      "args": { "order_id": "42", "amount_cents": 5000, "reason": "return" },
+      "success": true
+    }
+  ],
+  "usage": { "input_tokens": 500, "output_tokens": 200, "cost_micros": 12000 }
+}
+```
+
+The `"1.0"` in the trace and rule file identifies the data format. It is independent of both crate versions.
 
 ## Command line
 
-The [AgentStepCheck CLI](crates/agentstepcheck-cli/README.md) runs all 22 rules from a YAML file. From the repository root, try the [complete rule set](crates/agentstepcheck-cli/examples/rules.yaml) and the bundled passing trace.
-
-```sh
-cargo run --locked -p agentstepcheck-cli -- check crates/agentstepcheck-cli/examples/pass.json --rules crates/agentstepcheck-cli/examples/rules.yaml --format json
-```
-
-Install the local binary with `cargo install --locked --path crates/agentstepcheck-cli`. With Cargo’s bin directory on PATH, run the following in a directory containing your trace.
+From the directory containing the [example trace](#example-trace), create a starter rule file, validate the trace structure and check the recorded behaviour.
 
 ```sh
 agentstepcheck init
 agentstepcheck validate trace.json
 agentstepcheck check trace.json --rules rules.yaml
-agentstepcheck check traces/ --rules rules.yaml --format json
 ```
 
-`init` creates a starter file without overwriting existing rules. Edit its tool names and limits to fit the agent. A minimal file looks like this.
+`init` creates `rules.yaml` and refuses to overwrite an existing file. The starter rules pass all six checks on this trace. To require approval as well, save this separate policy as `refund.yaml`.
 
 ```yaml
 version: "1.0"
 rules:
-  - called: { tool: get_order }
+  - before: { first: get_order, second: refund }
+  - call_count: { tool: refund, expected: 1 }
   - approved: { tool: refund }
-  - no_failed_calls: {}
-  - max_tokens: { limit: 5000 }
+  - max_tokens: { limit: 1000 }
 ```
-
-Exit code 0 means success, 1 means violations or insufficient evidence, and 2 means invalid input, configuration or execution errors. The CLI’s Clap and YAML dependencies are separate from the core library.
-
-## Run the Rust examples
-
-From the repository root with current stable Rust and Cargo installed, run
 
 ```sh
-cargo build --workspace
-cargo test --workspace --all-features
-cargo run --example refund
-cargo run --example audit
-cargo doc --workspace --no-deps --open
+agentstepcheck check trace.json --rules refund.yaml --format json
 ```
 
-The `refund` example reads a customer support trace. The `audit` example compares two orders and shows why a refund can exceed its own order total even with approval. Its second trace intentionally reports one violation. The six scenarios in `crates/agentstepcheck/tests/fixtures/` each have a passing and a failing recording.
+The JSON summary reports 4 passed, 0 failed and 0 with insufficient evidence. Change only the refund call’s `amount_cents` to `6000` and rerun. The approval still covers `5000`, so the report identifies event `pay` with code `ApprovalMismatch`.
 
-## Use it in another crate
+For a directory of recordings, run `agentstepcheck check traces/ --rules refund.yaml --format json`. The CLI checks top-level JSON files in sorted order and reports invalid files alongside the results.
 
-For local development, point a dev dependency at the library. Adjust this relative path to match your directory layout.
+| Exit code | Meaning |
+| --- | --- |
+| `0` | All checks passed, the trace validated or initialization succeeded |
+| `1` | A rule failed or had insufficient evidence |
+| `2` | Invalid input, configuration or execution error |
 
-```toml
-[dev-dependencies]
-agentstepcheck = { path = "../agentstepcheck/crates/agentstepcheck" }
-```
+See the [CLI reference](crates/agentstepcheck-cli/README.md) and [YAML example covering all 22 rules](crates/agentstepcheck-cli/examples/rules.yaml).
 
-Use a regular dependency for a reporting application. This checkout does not require a published crate.
+## Rust library
 
-### Test a trace
+Use the original [example trace](#example-trace) with the approved amount of `5000`. After adding the dev dependency, save this test as `tests/refund.rs`.
 
 ```rust
 use agentstepcheck::Trace;
 
 #[test]
-fn refund_is_checked_once() -> Result<(), agentstepcheck::Error> {
-    let trace = Trace::from_json(r#"{
-        "version": "1.0",
-        "agent": "support",
-        "events": [
-            {"type":"tool_call","id":"a","tool":"get_order","args":{"order_id":"42"},"success":true},
-            {"type":"tool_call","id":"b","tool":"refund","args":{"order_id":"42"},"success":true}
-        ],
-        "usage": {"input_tokens":500,"output_tokens":200}
-    }"#)?;
+fn refund_matches_approval() -> Result<(), agentstepcheck::Error> {
+    let trace = Trace::from_file("trace.json")?;
     trace.assert_before("get_order", "refund");
     trace.assert_call_count("refund", 1);
-    trace.assert_argument("refund", "/order_id", "42");
-    trace.assert_unique_by("refund", "/order_id");
-    trace.assert_no_failed_calls();
+    trace.assert_approved("refund");
     trace.assert_max_tokens(1000);
     Ok(())
 }
 ```
 
-Use `Trace::from_file(path)` for a UTF-8 JSON recording, or build a trace with `Trace::new(vec![Event::ToolCall(call)])`. All three paths validate the events. Use `trace.to_json()?` to export the full recording, including sensitive data.
+```sh
+cargo test --test refund
+```
+
+These assertions check the same four conditions as `refund.yaml`. For an in-memory recording, use `Trace::from_json(json)` or construct events with `Trace::new(vec![Event::ToolCall(call)])`. All three paths validate the events. Use `trace.to_json()?` to export the full recording, including sensitive data.
+
+See the [Rust API documentation](https://docs.rs/agentstepcheck/0.2.0/agentstepcheck/) for types and method signatures.
 
 ### Check a refund against its own order
 
@@ -172,7 +217,29 @@ All counters are unsigned 64-bit integers. Costs are millionths of a consistent 
 | `assert_unique_by_fields(tool, fields)` | Distinct tuples of selected arguments |
 | `assert_no_loops(repetitions, max_period)` | No consecutive identical blocks reaching the specified repetition count |
 
-All attempts count, even failed ones. Pointers are relative to the argument object, for example `/items/0/sku`. See `docs/rules.md` in the repository for precise missing-data, null and ordering semantics.
+All attempts count, even failed ones. Pointers are relative to the argument object, for example `/items/0/sku`. See the [rule reference](docs/rules.md) for precise missing-data, null and ordering semantics.
+
+## Build from source
+
+From the repository root, build both crates, run the tests and try the bundled examples.
+
+```sh
+cargo build --locked --workspace
+cargo test --locked --workspace --all-features
+cargo run --locked --example refund
+cargo run --locked --example audit
+cargo run --locked -p agentstepcheck-cli -- check crates/agentstepcheck-cli/examples/pass.json --rules crates/agentstepcheck-cli/examples/rules.yaml --format json
+cargo doc --locked --workspace --no-deps
+```
+
+The `refund` example reads a customer support trace. The `audit` example compares two orders and deliberately flags an approved refund that exceeds its own order total. The CLI example passes all 22 rules.
+
+To install the CLI from this checkout, use `cargo install --locked --path crates/agentstepcheck-cli`. To test local library changes in a neighbouring Rust project, use a path dependency and adjust the path to your directory layout.
+
+```toml
+[dev-dependencies]
+agentstepcheck = { path = "../agentstepcheck/crates/agentstepcheck" }
+```
 
 ## CI
 
@@ -183,7 +250,16 @@ Commit a regression trace and a Rust test that loads it. On a runner with the so
   run: cargo test --workspace --all-features
 ```
 
-The included workflow also runs formatting, Clippy, doctests, both examples and documentation builds on Linux, macOS and Windows.
+For a project that stores traces under `traces/` and a policy at `refund.yaml`, use the CLI directly.
+
+```yaml
+- name: Install AgentStepCheck CLI
+  run: cargo install agentstepcheck-cli --version 0.1.0 --locked
+- name: Check recorded traces
+  run: agentstepcheck check traces/ --rules refund.yaml --format json > report.json
+```
+
+This repository’s [workflow](.github/workflows/ci.yml) runs formatting, Clippy, tests, documentation builds and examples on Linux, macOS and Windows.
 
 ## Scope and roadmap
 
@@ -193,4 +269,4 @@ Cross-call integer comparisons require an explicit correlation key and operate p
 
 ## Contributing and licence
 
-See `CONTRIBUTING.md` for local checks and fixture guidelines. Licensed under MIT OR Apache-2.0 at your option. Both licence texts are included.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks and fixture guidelines. Licensed under MIT OR Apache-2.0 at your option. Both licence texts are included.
