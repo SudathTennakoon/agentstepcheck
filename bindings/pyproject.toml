@@ -1,0 +1,18 @@
+[build-system]
+requires = ["maturin>=1.12,<2"]
+build-backend = "maturin"
+
+[project]
+name = "agentstepcheck"
+dynamic = ["version"]
+requires-python = ">=3.10"
+description = "Test recorded AI agent steps with the local AgentStepCheck Rust evaluator"
+readme = "README.md"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-APACHE", "LICENSE-MIT"]
+classifiers = ["Private :: Do Not Upload"]
+
+[tool.maturin]
+module-name = "agentstepcheck._native"
+python-source = "python"
+locked = true

@@ -15,12 +15,14 @@ all-features = true
 
 [features]
 otlp = []
+yaml = ["dep:serde-saphyr"]
 rig = ["dep:rig-core"]
 
 [dependencies]
 rig-core = { version = "0.47.2", default-features = false, optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+serde-saphyr = { version = "3.2", default-features = false, features = ["deserialize"], optional = true }
 thiserror = "2"
 
 [dev-dependencies]

@@ -36,3 +36,58 @@ jobs:
         run: cargo run --locked -p agentstepcheck-cli -- check crates/agentstepcheck-cli/examples/pass.json --rules crates/agentstepcheck-cli/examples/rules.yaml --format json
       - name: Compare a recording with its baseline
         run: cargo run --locked -p agentstepcheck-cli -- compare crates/agentstepcheck-cli/examples/pass.json crates/agentstepcheck-cli/examples/pass.json --config crates/agentstepcheck-cli/examples/regression.yaml --format junit
+
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - run: rustup default stable
+      - run: cargo fmt --manifest-path bindings/Cargo.toml -- --check
+      - run: cargo clippy --locked --manifest-path bindings/Cargo.toml -- -D warnings
+      - run: python -m pip install ./bindings
+      - run: python -m unittest discover -s bindings/tests -v
+      - run: python bindings/examples/refund.py
+
+  javascript:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bindings/js
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: rustup toolchain install stable --profile minimal --component clippy --target wasm32-unknown-unknown
+      - run: rustup default stable
+      - run: cargo clippy --locked --manifest-path ../Cargo.toml --target wasm32-unknown-unknown -- -D warnings
+      - run: cargo install wasm-bindgen-cli --version 0.2.131 --locked
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm run typecheck
+      - run: node examples/refund.js
+      - run: node examples/budget.ts
+      - run: npm pack --ignore-scripts
+      - name: Check packaged bindings against the CLI
+        run: |
+          mkdir -p ../target/consumer
+          npm install --prefix ../target/consumer --ignore-scripts --no-audit --no-fund "$PWD"/agentstepcheck-*.tgz
+          python -m pip install ..
+          cargo build --locked --manifest-path ../../Cargo.toml -p agentstepcheck-cli
+          python ../tests/parity.py ../../target/debug/agentstepcheck --js-dir ../target/consumer

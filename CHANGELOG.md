@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 (unreleased)
+
+- Added local Python bindings via PyO3 and an ES module backed by WebAssembly with TypeScript declarations. Both packages support validation, the 22 built-in checks, regression comparisons, JUnit XML and OpenTelemetry import.
+- Moved the CLI's policy decoder into `agentstepcheck::policy`. The optional `yaml` feature lets Rust applications and the bindings reuse the CLI's YAML parsing and diagnostics. The default Rust library still builds without Python, WebAssembly or YAML dependencies.
+- Kept trace schema 1.0, YAML policy version 1.0 and existing CLI commands compatible. The language packages are development builds only.
+
 ## 0.4.0 — 2026-12-26
 
 [`agentstepcheck` 0.4.0](https://crates.io/crates/agentstepcheck/0.4.0) and [`agentstepcheck-cli` 0.4.0](https://crates.io/crates/agentstepcheck-cli/0.4.0) retain trace schema 1.0, YAML policy version 1.0 and all 22 built-in rules.

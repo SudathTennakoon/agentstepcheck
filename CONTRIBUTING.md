@@ -2,9 +2,12 @@
 
 Use current stable Rust with rustfmt and Clippy. Run these commands from the workspace root.
 
+The [language bindings](bindings/README.md) use a separate Cargo project and lockfile so normal Rust builds need no Python or Wasm tooling. When changing the evaluator, policies or reports, test the Python wheel and the JavaScript package against the CLI fixtures. Update the TypeScript declarations and compile the positive and negative type checks. Keep the two Cargo lockfiles, package versions and wasm-bindgen CLI pin in sync. Keep the licence copies under `bindings/` in sync with the root.
+
 ```sh
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo fmt --manifest-path bindings/Cargo.toml -- --check
 cargo test --workspace --all-features
 cargo test --locked -p agentstepcheck --no-default-features
 cargo test --locked -p agentstepcheck-cli --no-default-features
@@ -19,6 +22,8 @@ cargo run --locked -p agentstepcheck-cli -- check crates/agentstepcheck-cli/exam
 ```
 
 Keep assertions thin and implement behaviour in the non-panicking evaluator. For changes to a rule, cover success, failure and missing evidence where applicable. Document semantics and diagnostic codes in `docs/rules.md`.
+
+With the Python package installed and the Wasm module built, run `cargo build --locked -p agentstepcheck-cli` and `python bindings/tests/parity.py target/debug/agentstepcheck`. On Windows use the `.exe` suffix. The parity check compares complete rule and regression reports, excluding the CLI's input file path.
 
 Place synthetic recordings in `crates/agentstepcheck/tests/fixtures/` so packaged tests can load them. Never commit credentials or real customer data. Use paired passing and failing cases and include redaction checks for new report fields.
 

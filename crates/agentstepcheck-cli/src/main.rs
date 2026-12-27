@@ -220,8 +220,8 @@ fn check(
         source,
     };
     let document = config::parse(&source).map_err(invalid)?;
-    let specs = config::specs(&document).map_err(invalid)?;
-    let rules: Vec<_> = specs.iter().map(config::Spec::rule).collect();
+    let specs = agentstepcheck::policy::rules(&document).map_err(invalid)?;
+    let rules: Vec<_> = specs.iter().map(|spec| spec.rule()).collect();
     let metadata = fs::metadata(input).map_err(file_error(input))?;
     if metadata.is_file() {
         let result = check_file(input, &rules, visibility)?;

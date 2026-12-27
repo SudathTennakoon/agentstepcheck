@@ -6,6 +6,8 @@ AgentStepCheck checks recorded AI agent behaviour against 22 deterministic rules
 
 **New in 0.4.0** — Combine your own Rust checks with the built-in rules and [import recordings from OpenTelemetry or Rig](#custom-rules-and-integrations). Existing schema 1.0 traces and YAML policies work unchanged.
 
+**0.5.0 in development** — Try the [Python, JavaScript and TypeScript bindings](bindings/README.md) from this checkout. They run the Rust evaluator in process and accept the same YAML policies as the CLI. The installation instructions below use the published 0.4.0 crates.
+
 ## Choose a crate
 
 | If you want to… | Crate | Published version | Quick start |
@@ -325,7 +327,7 @@ This repository’s [workflow](https://github.com/SudathTennakoon/agentstepcheck
 
 ## Scope and roadmap
 
-The planned milestones are Python, JavaScript and TypeScript in 0.5.0, production readiness in 0.6.0 and a stable API in 1.0.0.
+Work on Python, JavaScript and TypeScript support is underway for 0.5.0. The next planned milestones are production readiness in 0.6.0 and a stable API in 1.0.0.
 
 A recording can only show observed behaviour. AgentStepCheck cannot authorize actions, block tool execution or prove that a trace is complete. Traces are held in memory. Ordering checks do not correlate independent transactions.
 

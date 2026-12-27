@@ -1,4 +1,12 @@
 /target/
+/bindings/target/
+/bindings/js/node_modules/
+/bindings/js/pkg/
+/bindings/js/*.tgz
+/bindings/.venv/
+__pycache__/
+*.py[cod]
+*.pyd
 *.rs.bk
 /.idea/
 /.vscode/

@@ -4,6 +4,8 @@
 //! Combine built-in rules and application-specific [`CustomRule`] implementations
 //! in a [`RuleSet`]. Enable the `otlp` feature to import OpenTelemetry JSON.
 //! Enable `rig` to import recorded Rig dispatches from a buffer, slice or JSON.
+//! The [`policy`] module decodes versioned rule and regression documents.
+//! Enable `yaml` to read the same policy files as the CLI.
 //!
 //! ```
 //! use agentstepcheck::{Rule, Trace};
@@ -32,6 +34,7 @@ mod flow;
 mod junit;
 #[cfg(feature = "otlp")]
 mod otlp;
+pub mod policy;
 mod report;
 #[cfg(feature = "rig")]
 mod rig;

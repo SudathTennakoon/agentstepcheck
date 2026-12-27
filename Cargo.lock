@@ -4,23 +4,23 @@ version = 4
 
 [[package]]
 name = "agentstepcheck"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "futures-executor",
  "rig-core",
  "serde",
+ "serde-saphyr",
  "serde_json",
  "thiserror",
 ]
 
 [[package]]
 name = "agentstepcheck-cli"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "agentstepcheck",
  "clap",
  "serde",
- "serde-saphyr",
  "serde_json",
  "thiserror",
 ]

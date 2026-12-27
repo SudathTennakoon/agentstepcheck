@@ -6,6 +6,8 @@ AgentStepCheck checks recorded AI agent behaviour against YAML rules. Use it in 
 
 **New in 0.4.0** — Import [OpenTelemetry spans](#import-opentelemetry-spans) or [Rig recordings](#import-rig-recordings) into schema 1.0 traces. Use [`compare`](#compare-two-runs) to catch regressions and export [JUnit XML](#junit-and-selective-redaction) for CI.
 
+The [0.5.0 development bindings](../../bindings/README.md) can evaluate these same YAML policies in Python, JavaScript and TypeScript. The commands below install the published 0.4.0 CLI.
+
 ## Choose a crate
 
 | Workflow | Crate | Version | Install |
