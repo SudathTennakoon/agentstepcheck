@@ -4,16 +4,16 @@
 
 AgentStepCheck checks recorded AI agent behaviour against 22 deterministic rules and compares new recordings with a baseline. Catch duplicate refunds, missing approvals, new tool failures and budget increases. Evaluation runs locally without a model, API keys, network access, database or async runtime.
 
-**New in 0.4.0** — Combine your own Rust checks with the built-in rules and [import recordings from OpenTelemetry or Rig](#custom-rules-and-integrations). Existing schema 1.0 traces and YAML policies work unchanged.
+**New in 0.5.0** — [Use the CLI’s YAML policies in Rust tests](#share-a-yaml-policy) with the optional `yaml` feature. Existing schema 1.0 traces and version 1.0 policies work unchanged.
 
-**0.5.0 in development** — Try the [Python, JavaScript and TypeScript bindings](bindings/README.md) from this checkout. They run the Rust evaluator in process and accept the same YAML policies as the CLI. The installation instructions below use the published 0.4.0 crates.
+You can also run the Rust evaluator in Python via PyO3 or in JavaScript and TypeScript via WebAssembly. Follow the [bindings guide](https://github.com/SudathTennakoon/agentstepcheck/blob/613e6bdcc079c83c09ad9119377d6d2bdac55b21/bindings/README.md) to build these previews from source. They are not published on PyPI or npm.
 
 ## Choose a crate
 
 | If you want to… | Crate | Published version | Quick start |
 | --- | --- | --- | --- |
-| Write assertions in Rust tests or build a reporting app | [`agentstepcheck`](https://crates.io/crates/agentstepcheck/0.4.0) | **0.4.0** | [Rust library](#rust-library) |
-| Check and compare JSON traces from a terminal or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli/0.4.0) | **0.4.0** | [Command line](#command-line) |
+| Write assertions in Rust tests or build a reporting app | [`agentstepcheck`](https://crates.io/crates/agentstepcheck/0.5.0) | **0.5.0** | [Rust library](#rust-library) |
+| Check and compare JSON traces from a terminal or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli/0.5.0) | **0.5.0** | [Command line](#command-line) |
 
 **Install only the crate you need.** The CLI includes the library. Run `agentstepcheck` in a shell or import `use agentstepcheck::Trace;` in Rust.
 
@@ -24,24 +24,24 @@ With stable Rust and Cargo installed, choose the command for your workflow.
 **Rust tests** — run this in the project that will use the library.
 
 ```sh
-cargo add agentstepcheck@0.4.0 --dev
+cargo add agentstepcheck@0.5.0 --dev
 ```
 
 This adds the following entry to `Cargo.toml`. For an application that evaluates traces at runtime, omit `--dev` and use `[dependencies]`.
 
 ```toml
 [dev-dependencies]
-agentstepcheck = "0.4.0"
+agentstepcheck = "0.5.0"
 ```
 
 **Command line** — run this from any directory. Make sure Cargo’s bin directory is on your `PATH`.
 
 ```sh
-cargo install agentstepcheck-cli --version 0.4.0 --locked
+cargo install agentstepcheck-cli --version 0.5.0 --locked
 agentstepcheck --version
 ```
 
-The version command prints `agentstepcheck 0.4.0`. The CLI includes OpenTelemetry import. For Rig recordings, add `--features rig` to the install command.
+The version command prints `agentstepcheck 0.5.0`. The CLI includes OpenTelemetry import. For Rig recordings, add `--features rig` to the install command.
 
 ## Example trace
 
@@ -110,7 +110,7 @@ For a directory of recordings, run `agentstepcheck check traces/ --rules refund.
 | `1` | A rule failed or had insufficient evidence |
 | `2` | Invalid input, configuration or execution error |
 
-See the [CLI reference](https://crates.io/crates/agentstepcheck-cli/0.4.0) and [YAML example covering all 22 rules](https://github.com/SudathTennakoon/agentstepcheck/blob/main/crates/agentstepcheck-cli/examples/rules.yaml).
+See the [CLI reference](https://crates.io/crates/agentstepcheck-cli/0.5.0) and [YAML example covering all 22 rules](https://github.com/SudathTennakoon/agentstepcheck/blob/main/crates/agentstepcheck-cli/examples/rules.yaml).
 
 ## Regression testing
 
@@ -171,7 +171,7 @@ cargo test --test refund
 
 These assertions check the same four conditions as `refund.yaml`. For an in-memory recording, use `Trace::from_json(json)` or construct events with `Trace::new(vec![Event::ToolCall(call)])`. All three paths validate the events. Use `trace.to_json()?` to export the full recording, including sensitive data.
 
-See the [Rust API documentation](https://docs.rs/agentstepcheck/0.4.0/agentstepcheck/) for types and method signatures.
+See the [Rust API documentation](https://docs.rs/agentstepcheck/0.5.0/agentstepcheck/) for types and method signatures.
 
 ### Check a refund against its own order
 
@@ -260,9 +260,36 @@ All counters are unsigned 64-bit integers. Costs are millionths of a consistent 
 
 All attempts count, even failed ones. Pointers are relative to the argument object, for example `/items/0/sku`. See the [rule reference](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/rules.md) for precise missing-data, null and ordering semantics.
 
+## Share a YAML policy
+
+To run the same checks in CI and a Rust test, enable YAML support in your test project.
+
+```sh
+cargo add agentstepcheck@0.5.0 --dev --features yaml
+```
+
+Save the original `trace.json` and `refund.yaml` from the [command line example](#command-line) in the project root. Add this test to `tests/policy.rs` and run `cargo test`.
+
+```rust
+use agentstepcheck::{policy, Trace};
+
+#[test]
+fn check_policy() -> Result<(), Box<dyn std::error::Error>> {
+    let trace = Trace::from_file("trace.json")?;
+    let document = policy::parse_yaml(&std::fs::read_to_string("refund.yaml")?)?;
+    let specs = policy::rules(&document)?;
+    let rules: Vec<_> = specs.iter().map(policy::RuleSpec::rule).collect();
+    let report = trace.evaluate(&rules)?;
+    assert!(report.passed(), "{report}");
+    Ok(())
+}
+```
+
+Use `policy::regression` for comparison thresholds. If your application already has a `serde_json::Value`, pass it directly to `policy::rules` or `policy::regression`. Only `policy::parse_yaml` needs the optional `yaml` feature.
+
 ## Custom rules and integrations
 
-Implement [`CustomRule`](https://docs.rs/agentstepcheck/0.4.0/agentstepcheck/trait.CustomRule.html) in Rust and combine your checks with built-in rules in a `RuleSet`. Use `Trace::calls()` to inspect attempted calls in order. The [refund example](https://github.com/SudathTennakoon/agentstepcheck/blob/main/crates/agentstepcheck/examples/custom.rs) checks a combined spending cap that two individually approved refunds can exceed. Custom checks share the existing redaction, JSON and JUnit reports.
+Implement [`CustomRule`](https://docs.rs/agentstepcheck/0.5.0/agentstepcheck/trait.CustomRule.html) in Rust and combine your checks with built-in rules in a `RuleSet`. Use `Trace::calls()` to inspect attempted calls in order. The [refund example](https://github.com/SudathTennakoon/agentstepcheck/blob/main/crates/agentstepcheck/examples/custom.rs) checks a combined spending cap that two individually approved refunds can exceed. Custom checks share the existing redaction, JSON and JUnit reports.
 
 | Recording | Rust library | Installed CLI |
 | --- | --- | --- |
@@ -318,7 +345,7 @@ For a project that stores traces under `traces/` and a policy at `refund.yaml`, 
 
 ```yaml
 - name: Install AgentStepCheck CLI
-  run: cargo install agentstepcheck-cli --version 0.4.0 --locked
+  run: cargo install agentstepcheck-cli --version 0.5.0 --locked
 - name: Check recorded traces
   run: agentstepcheck check traces/ --rules refund.yaml --format json > report.json
 ```
@@ -327,7 +354,7 @@ This repository’s [workflow](https://github.com/SudathTennakoon/agentstepcheck
 
 ## Scope and roadmap
 
-Work on Python, JavaScript and TypeScript support is underway for 0.5.0. The next planned milestones are production readiness in 0.6.0 and a stable API in 1.0.0.
+The next planned milestones are production readiness in 0.6.0 and a stable API in 1.0.0.
 
 A recording can only show observed behaviour. AgentStepCheck cannot authorize actions, block tool execution or prove that a trace is complete. Traces are held in memory. Ordering checks do not correlate independent transactions.
 

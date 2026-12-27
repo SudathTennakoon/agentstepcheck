@@ -4,16 +4,14 @@
 
 AgentStepCheck checks recorded AI agent behaviour against YAML rules. Use it in a terminal or CI to catch unapproved refunds, repeated actions and budget overruns. Checks run locally and never execute the recorded tools.
 
-**New in 0.4.0** — Import [OpenTelemetry spans](#import-opentelemetry-spans) or [Rig recordings](#import-rig-recordings) into schema 1.0 traces. Use [`compare`](#compare-two-runs) to catch regressions and export [JUnit XML](#junit-and-selective-redaction) for CI.
-
-The [0.5.0 development bindings](../../bindings/README.md) can evaluate these same YAML policies in Python, JavaScript and TypeScript. The commands below install the published 0.4.0 CLI.
+**New in 0.5.0** — [Reuse a CLI policy](#reuse-a-cli-policy) in Rust, Python, JavaScript and TypeScript. All four use the same Rust decoder for YAML policies. Existing commands, schema 1.0 traces and version 1.0 policies work unchanged.
 
 ## Choose a crate
 
 | Workflow | Crate | Version | Install |
 | --- | --- | --- | --- |
-| Check and compare JSON traces from a shell or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli/0.4.0) | **0.4.0** | `cargo install agentstepcheck-cli --version 0.4.0 --locked` |
-| Write assertions in Rust tests | [`agentstepcheck`](https://crates.io/crates/agentstepcheck/0.4.0) | **0.4.0** | `cargo add agentstepcheck@0.4.0 --dev` |
+| Check and compare JSON traces from a shell or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli/0.5.0) | **0.5.0** | `cargo install agentstepcheck-cli --version 0.5.0 --locked` |
+| Write assertions in Rust tests | [`agentstepcheck`](https://crates.io/crates/agentstepcheck/0.5.0) | **0.5.0** | `cargo add agentstepcheck@0.5.0 --dev` |
 
 The CLI includes the Rust library and supports all 22 rules. You only need one installation. For Rust examples, see the [library guide](https://github.com/SudathTennakoon/agentstepcheck#rust-library).
 
@@ -22,14 +20,14 @@ The CLI includes the Rust library and supports all 22 rules. You only need one i
 With stable Rust and Cargo installed, run the following from any directory. Make sure Cargo’s bin directory is on your `PATH`.
 
 ```sh
-cargo install agentstepcheck-cli --version 0.4.0 --locked
+cargo install agentstepcheck-cli --version 0.5.0 --locked
 agentstepcheck --version
 ```
 
-The package is named `agentstepcheck-cli`. The installed command prints `agentstepcheck 0.4.0`. OpenTelemetry import is included by default. To include Rig import, use the following install command.
+The package is named `agentstepcheck-cli`. The installed command prints `agentstepcheck 0.5.0`. OpenTelemetry import is included by default. To include Rig import, use the following install command.
 
 ```sh
-cargo install agentstepcheck-cli --version 0.4.0 --locked --features rig
+cargo install agentstepcheck-cli --version 0.5.0 --locked --features rig
 ```
 
 ## Check a refund
@@ -93,6 +91,38 @@ agentstepcheck check trace.json --rules refund.yaml --format json
 ```
 
 The JSON summary should show 4 passed, 0 failed and 0 with insufficient evidence. Change only the last event’s `cents` to `5500` and rerun. The refund is still below the order total, but the approval covers only 5000 cents. The CLI reports `ApprovalMismatch` for event `pay` and exits with code 1.
+
+## Reuse a CLI policy
+
+The CLI includes YAML support. Rust projects can load the same files with [the library’s `yaml` feature](https://crates.io/crates/agentstepcheck/0.5.0). For Python, JavaScript or TypeScript, build the preview bindings from source using the [bindings guide](https://github.com/SudathTennakoon/agentstepcheck/blob/613e6bdcc079c83c09ad9119377d6d2bdac55b21/bindings/README.md). They are not published on PyPI or npm.
+
+Run either example with the original `trace.json` and `refund.yaml` from [Check a refund](#check-a-refund). Each assertion raises an error if a check fails or lacks evidence.
+
+### Python
+
+```python
+from pathlib import Path
+from agentstepcheck import assert_matches
+
+assert_matches(
+    Path("trace.json").read_text(encoding="utf-8"),
+    Path("refund.yaml").read_text(encoding="utf-8"),
+)
+```
+
+### JavaScript and TypeScript
+
+Use a Node.js ES module with the locally built package installed.
+
+```js
+import { readFileSync } from "node:fs";
+import { assertMatches } from "agentstepcheck";
+
+assertMatches(
+  readFileSync("trace.json", "utf8"),
+  readFileSync("refund.yaml", "utf8"),
+);
+```
 
 ## Commands
 
@@ -236,7 +266,7 @@ Directory reports contain `reports` (one single-file report per valid trace), `e
 
 ```yaml
 - name: Install AgentStepCheck CLI
-  run: cargo install agentstepcheck-cli --version 0.4.0 --locked
+  run: cargo install agentstepcheck-cli --version 0.5.0 --locked
 - name: Check recorded traces
   run: agentstepcheck check traces/ --rules rules.yaml --format json > report.json
 ```
