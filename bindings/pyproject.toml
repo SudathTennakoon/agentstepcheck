@@ -10,7 +10,18 @@ description = "Test recorded AI agent steps with the local AgentStepCheck Rust e
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-APACHE", "LICENSE-MIT"]
-classifiers = ["Private :: Do Not Upload"]
+keywords = ["agents", "testing", "traces", "regression", "ai"]
+classifiers = [
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Rust",
+    "Topic :: Software Development :: Testing",
+]
+
+[project.urls]
+Repository = "https://github.com/SudathTennakoon/agentstepcheck"
+Documentation = "https://github.com/SudathTennakoon/agentstepcheck/tree/main/bindings"
+Issues = "https://github.com/SudathTennakoon/agentstepcheck/issues"
 
 [tool.maturin]
 module-name = "agentstepcheck._native"

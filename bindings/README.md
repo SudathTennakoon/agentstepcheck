@@ -1,20 +1,40 @@
-# AgentStepCheck for Python, JavaScript and TypeScript
+# AgentStepCheck for Python
 
-**0.5.0 development preview.** Build from the repository. The Python wheel and npm package are local builds. Neither requires an installed AgentStepCheck CLI, a model, API keys or a network connection to evaluate recordings.
+**Test every step your AI agent takes.**
 
-Python calls the Rust evaluator through PyO3. JavaScript and TypeScript share one WebAssembly module. All three accept version 1.0 trace documents and use the same policy decoder as the CLI. Keep existing YAML files or pass native objects with a string `version` and a `rules` or `regression` field.
+Check recorded tool calls against 22 built-in rules and compare new runs with a baseline. AgentStepCheck runs the Rust evaluator locally through PyO3. Evaluation requires no model, API keys, network access or separate CLI.
 
-## Python
+## Install
 
-Use CPython 3.10 or later, current stable Rust and a virtual environment. From the repository root, install the local package with maturin through pip.
+Use CPython 3.10 or later. If pip cannot find a compatible wheel, building from source requires a current stable Rust toolchain and a native linker.
 
 ```sh
-python -m pip install ./bindings
-python bindings/examples/refund.py
-python -m unittest discover -s bindings/tests -v
+python -m pip install agentstepcheck==0.5.0
 ```
 
-The [refund example](examples/refund.py) detects `ApprovalRequired` and flags `refund` as a new tool. For a test with existing files, use the standard library to read the recording and policy.
+## Catch an unapproved refund
+
+```python
+from agentstepcheck import assert_matches, compare, evaluate
+
+lookup = {"type": "tool_call", "id": "1", "tool": "lookup", "args": {}, "success": True}
+refund = {"type": "tool_call", "id": "2", "tool": "refund", "args": {}, "success": True}
+baseline = {"version": "1.0", "events": [lookup]}
+candidate = {"version": "1.0", "events": [lookup, refund]}
+policy = {"version": "1.0", "rules": [{"approved": {"tool": "refund"}}]}
+
+report = evaluate(candidate, policy)
+assert not report["passed"]
+assert report["outcomes"][0]["code"] == "ApprovalRequired"
+assert compare(baseline, candidate)["new_tools"] == ["refund"]
+assert_matches(candidate, {"version": "1.0", "rules": [{"no_failed_calls": {}}]})
+```
+
+The recorded refund succeeded, but the trace contains no approval. Use `assert_matches` in a test to raise an exception on a violation or missing evidence. Use `evaluate` when you need the full report.
+
+## Share a policy with the CLI
+
+Pass JSON traces and YAML policies as strings. With the [example files](https://github.com/SudathTennakoon/agentstepcheck/tree/main/crates/agentstepcheck-cli/examples) available in the repository, run this from the repository root.
 
 ```python
 from pathlib import Path
@@ -27,6 +47,16 @@ assert_matches(trace, policy)
 assert evaluate(trace, policy)["summary"]["passed"] == 22
 ```
 
+## Build Python from source
+
+From the repository root, use a virtual environment and a current stable Rust toolchain.
+
+```sh
+python -m pip install ./bindings
+python bindings/examples/refund.py
+python -m unittest discover -s bindings/tests -v
+```
+
 On Windows, use the MSVC Rust toolchain or a complete MinGW toolchain. With a minimal Windows GNU installation that cannot run `dlltool`, an installed CPython import library can be used instead. In a fresh PowerShell session with an active virtual environment, set these variables before building.
 
 ```powershell
@@ -37,7 +67,9 @@ $env:CARGO_ENCODED_RUSTFLAGS = "-Lnative=$libs"
 
 ## JavaScript and TypeScript
 
-Use a current stable Rust toolchain, Node.js 24 or later for the examples and npm. From the repository root, install the build tools, generate the engine and run the local examples.
+Install the [npm package](https://www.npmjs.com/package/agentstepcheck) with `npm install agentstepcheck@0.5.0`. It includes the WebAssembly engine and TypeScript declarations. All three languages share the same trace and policy formats.
+
+To build from source, use a current stable Rust toolchain, Node.js 24 or later for the examples and npm. From the repository root, install the build tools, generate the engine and run the local examples.
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -51,7 +83,7 @@ node examples/refund.js
 node examples/budget.ts
 ```
 
-The wasm-bindgen CLI version must match the pinned Rust dependency. The [JavaScript example](js/examples/refund.js) uses native objects. The [TypeScript example](js/examples/budget.ts) catches a 101-token increase against a 100-token allowance. To try the package in another Node project, run `npm pack` in `bindings/js` and install the resulting local `.tgz` file in the other project.
+The wasm-bindgen CLI version must match the pinned Rust dependency. The [JavaScript example](https://github.com/SudathTennakoon/agentstepcheck/blob/main/bindings/js/examples/refund.js) uses native objects. The [TypeScript example](https://github.com/SudathTennakoon/agentstepcheck/blob/main/bindings/js/examples/budget.ts) catches a 101-token increase against a 100-token allowance. To try the package in another Node project, run `npm pack` in `bindings/js` and install the resulting local `.tgz` file in the other project.
 
 ```ts
 import { assertMatches, evaluate, type Trace, type Policy } from "agentstepcheck";
@@ -81,9 +113,9 @@ TypeScript uses the same ES module as JavaScript. Node loads the packaged Wasm f
 | `compare_junit(baseline, candidate, policy=None)` | `compareJunit(baseline, candidate, policy?)` | Regression results as JUnit XML |
 | `from_otlp(export, trace_id=None)` | `fromOtlp(document, traceId?)` | Full trace, including private arguments and results |
 
-- Supply a trace or OTLP export as JSON text or a JSON-compatible dictionary/object. Supply policies as dictionaries/objects, YAML text or JSON text. Strings are content, never file paths. See [rule parameters](../crates/agentstepcheck-cli/README.md#rule-file-version-10) and [regression policies](../docs/regression.md).
+- Supply a trace or OTLP export as JSON text or a JSON-compatible dictionary/object. Supply policies as dictionaries/objects, YAML text or JSON text. Strings are content, never file paths. See [rule parameters](https://github.com/SudathTennakoon/agentstepcheck/blob/main/crates/agentstepcheck-cli/README.md#rule-file-version-10) and [regression policies](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/regression.md).
 - A valid evaluation can return `passed: false`. Use the separate `failed` and `insufficient_evidence` counts to tell violations from missing observations. Invalid input raises a Python `ValueError` or JavaScript `Error`. Invalid native values can also cause type or serialization errors.
 - With no regression policy, new tools and increased per-tool failures are checked. Include a versioned regression document to configure budgets. Approvals never count as tool calls.
 - JavaScript objects must use safe integers. For larger counters, supply original JSON strings and use `evaluateJson`, `compareJson` or `fromOtlpJson` to get JSON text without rounding. Avoid parsing those results with a lossy number decoder. Wasm call counts and repetition limits use 32-bit unsigned integers.
-- Reports hide argument values by default. Names, IDs, JSON Pointers and counters can remain visible. Protect source traces and imported OTLP data. See [the import mapping](../docs/extensions.md#opentelemetry-import).
-- This preview covers built-in rules. Custom Rust callbacks, Rig imports and optional argument disclosure remain available through the existing Rust interfaces. Use the CLI to convert a Rig recording before evaluating it here.
+- Reports hide argument values by default. Names, IDs, JSON Pointers and counters can remain visible. Protect source traces and imported OTLP data. See [the import mapping](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/extensions.md#opentelemetry-import).
+- The language bindings support built-in rules. Custom Rust callbacks, Rig imports and optional argument disclosure remain available through the existing Rust interfaces. Use the CLI to convert a Rig recording before evaluating it here.

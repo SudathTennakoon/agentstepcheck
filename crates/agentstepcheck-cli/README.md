@@ -6,12 +6,14 @@ AgentStepCheck checks recorded AI agent behaviour against YAML rules. Use it in 
 
 **New in 0.5.0** — [Reuse a CLI policy](#reuse-a-cli-policy) in Rust, Python, JavaScript and TypeScript. All four use the same Rust decoder for YAML policies. Existing commands, schema 1.0 traces and version 1.0 policies work unchanged.
 
-## Choose a crate
+## Choose a package
 
-| Workflow | Crate | Version | Install |
+| Workflow | Package | Version | Install |
 | --- | --- | --- | --- |
 | Check and compare JSON traces from a shell or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli/0.5.0) | **0.5.0** | `cargo install agentstepcheck-cli --version 0.5.0 --locked` |
 | Write assertions in Rust tests | [`agentstepcheck`](https://crates.io/crates/agentstepcheck/0.5.0) | **0.5.0** | `cargo add agentstepcheck@0.5.0 --dev` |
+| [Check a policy in Python](#python) | [`agentstepcheck` on PyPI](https://pypi.org/project/agentstepcheck/0.5.0/) | **0.5.0** | `python -m pip install agentstepcheck==0.5.0` |
+| [Check a policy in JavaScript or TypeScript](#javascript-and-typescript) | [`agentstepcheck` on npm](https://www.npmjs.com/package/agentstepcheck/v/0.5.0) | **0.5.0** | `npm install agentstepcheck@0.5.0` |
 
 The CLI includes the Rust library and supports all 22 rules. You only need one installation. For Rust examples, see the [library guide](https://github.com/SudathTennakoon/agentstepcheck#rust-library).
 
@@ -94,11 +96,13 @@ The JSON summary should show 4 passed, 0 failed and 0 with insufficient evidence
 
 ## Reuse a CLI policy
 
-The CLI includes YAML support. Rust projects can load the same files with [the library’s `yaml` feature](https://crates.io/crates/agentstepcheck/0.5.0). For Python, JavaScript or TypeScript, build the preview bindings from source using the [bindings guide](https://github.com/SudathTennakoon/agentstepcheck/blob/613e6bdcc079c83c09ad9119377d6d2bdac55b21/bindings/README.md). They are not published on PyPI or npm.
+The CLI includes YAML support. Rust projects can load the same files with [the library’s `yaml` feature](https://crates.io/crates/agentstepcheck/0.5.0). The [PyPI and npm packages](#choose-a-package) evaluate policies directly in your application without a separate CLI installation.
 
 Run either example with the original `trace.json` and `refund.yaml` from [Check a refund](#check-a-refund). Each assertion raises an error if a check fails or lacks evidence.
 
 ### Python
+
+Use CPython 3.10 or later. PyPI provides a Windows x64 wheel and a source distribution. See the [Python guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/bindings/README.md) for build requirements.
 
 ```python
 from pathlib import Path
@@ -112,7 +116,7 @@ assert_matches(
 
 ### JavaScript and TypeScript
 
-Use a Node.js ES module with the locally built package installed.
+Run this example as an ES module in Node.js 20 or later. The [npm package](https://www.npmjs.com/package/agentstepcheck/v/0.5.0) includes the WebAssembly engine and TypeScript declarations.
 
 ```js
 import { readFileSync } from "node:fs";

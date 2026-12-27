@@ -6,18 +6,38 @@ AgentStepCheck checks recorded AI agent behaviour against 22 deterministic rules
 
 **New in 0.5.0** — [Use the CLI’s YAML policies in Rust tests](#share-a-yaml-policy) with the optional `yaml` feature. Existing schema 1.0 traces and version 1.0 policies work unchanged.
 
-You can also run the Rust evaluator in Python via PyO3 or in JavaScript and TypeScript via WebAssembly. Follow the [bindings guide](https://github.com/SudathTennakoon/agentstepcheck/blob/613e6bdcc079c83c09ad9119377d6d2bdac55b21/bindings/README.md) to build these previews from source. They are not published on PyPI or npm.
+The Python package is now available on PyPI. JavaScript and TypeScript share one npm package with a WebAssembly engine and TypeScript declarations. Both packages run the same 22 checks as the CLI and accept the same YAML policies.
 
-## Choose a crate
+## Choose a package
 
-| If you want to… | Crate | Published version | Quick start |
+| If you want to… | Package | Published version | Quick start |
 | --- | --- | --- | --- |
 | Write assertions in Rust tests or build a reporting app | [`agentstepcheck`](https://crates.io/crates/agentstepcheck/0.5.0) | **0.5.0** | [Rust library](#rust-library) |
 | Check and compare JSON traces from a terminal or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli/0.5.0) | **0.5.0** | [Command line](#command-line) |
+| Test agent behaviour in Python | [`agentstepcheck` on PyPI](https://pypi.org/project/agentstepcheck/0.5.0/) | **0.5.0** | [Python example](https://github.com/SudathTennakoon/agentstepcheck/blob/main/bindings/README.md#catch-an-unapproved-refund) |
+| Check traces in JavaScript or TypeScript | [`agentstepcheck` on npm](https://www.npmjs.com/package/agentstepcheck/v/0.5.0) | **0.5.0** | [JavaScript and TypeScript examples](https://github.com/SudathTennakoon/agentstepcheck/blob/main/bindings/js/README.md) |
 
-**Install only the crate you need.** The CLI includes the library. Run `agentstepcheck` in a shell or import `use agentstepcheck::Trace;` in Rust.
+Install only the package you need. The CLI includes the Rust library. The Python and npm packages work independently of the CLI.
 
 ## Installation
+
+### Python
+
+Use CPython 3.10 or later. PyPI provides a Windows x64 wheel and a source distribution. Building from source requires stable Rust and a native linker.
+
+```sh
+python -m pip install agentstepcheck==0.5.0
+```
+
+### JavaScript and TypeScript
+
+For Node.js 20 or later, use ES modules. The npm package includes the compiled engine.
+
+```sh
+npm install agentstepcheck@0.5.0
+```
+
+### Rust and CLI
 
 With stable Rust and Cargo installed, choose the command for your workflow.
 

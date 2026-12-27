@@ -2,9 +2,11 @@
 
 ## 0.5.0 — 2026-12-27
 
-[`agentstepcheck` 0.5.0](https://crates.io/crates/agentstepcheck/0.5.0) and [`agentstepcheck-cli` 0.5.0](https://crates.io/crates/agentstepcheck-cli/0.5.0) share the same policy decoder. The Python, JavaScript and TypeScript bindings are available as source builds only. This release does not include PyPI or npm packages.
+Published the [Rust library](https://crates.io/crates/agentstepcheck/0.5.0), [CLI](https://crates.io/crates/agentstepcheck-cli/0.5.0), [Python package on PyPI](https://pypi.org/project/agentstepcheck/0.5.0/) and [JavaScript and TypeScript package on npm](https://www.npmjs.com/package/agentstepcheck/v/0.5.0) at version 0.5.0.
 
-- Added local Python bindings via PyO3 and an ES module backed by WebAssembly with TypeScript declarations. Both packages support validation, the 22 built-in checks, regression comparisons, JUnit XML and OpenTelemetry import.
+- Released PyO3 bindings for CPython 3.10 or later as a Windows x64 wheel and a source distribution. Install with `python -m pip install agentstepcheck==0.5.0`.
+- Released a JavaScript ES module with a compiled WebAssembly engine and TypeScript declarations. Install with `npm install agentstepcheck@0.5.0`.
+- Both packages support validation, all 22 built-in checks, regression comparisons, JUnit XML and OpenTelemetry import without a separate CLI installation.
 - Moved the CLI's policy decoder into `agentstepcheck::policy`. The optional `yaml` feature lets Rust applications and the bindings reuse the CLI's YAML parsing and diagnostics. The default Rust library still builds without Python, WebAssembly or YAML dependencies.
 - Kept trace schema 1.0, YAML policy version 1.0 and existing CLI commands compatible.
 

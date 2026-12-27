@@ -1,14 +1,76 @@
 # AgentStepCheck for JavaScript and TypeScript
 
-Local 0.5.0 development package. Import the ES module from Node.js 20 or later. The included WebAssembly engine evaluates recordings locally and the package ships TypeScript declarations.
+**Test every step your AI agent takes.**
+
+Check recorded tool calls against 22 built-in rules and compare new runs with a baseline. The package includes a WebAssembly build of the Rust evaluator and TypeScript declarations. Evaluation runs locally without a model, API keys or a separate CLI.
+
+## Install
+
+Use Node.js 20 or later and ES modules. No Rust toolchain is needed to use the published package.
+
+```sh
+npm install agentstepcheck@0.5.0
+```
+
+## JavaScript
+
+Save this example as `check.mjs` and run `node check.mjs`. The policy requires a lookup before a refund and checks for failed calls.
 
 ```js
 import { assertMatches, evaluate } from "agentstepcheck";
 
-const trace = { version: "1.0", events: [] };
-const policy = { version: "1.0", rules: [{ never_called: { tool: "charge" } }] };
+const trace = {
+  version: "1.0",
+  events: [
+    { type: "tool_call", id: "1", tool: "lookup", args: {}, success: true },
+    { type: "tool_call", id: "2", tool: "refund", args: {}, success: true },
+  ],
+};
+const policy = {
+  version: "1.0",
+  rules: [
+    { before: { first: "lookup", second: "refund" } },
+    { no_failed_calls: {} },
+  ],
+};
+
 assertMatches(trace, policy);
-console.log(evaluate(trace, policy).summary);
+console.log(evaluate(trace, policy).summary.passed); // 2
 ```
 
-Use a JSON-compatible object or JSON text for traces. Policies also accept YAML. See the [bindings guide](../README.md) for build instructions, local examples, regression checks, JUnit output and integer precision.
+`assertMatches` throws if a check fails or lacks evidence. Use `evaluate` to inspect individual outcomes and `evaluateJunit` for JUnit XML.
+
+## TypeScript
+
+Save this example as `budget.mts`. A 101-token increase exceeds the allowed increase of 100 tokens.
+
+```ts
+import { compare, type Trace, type RegressionPolicy } from "agentstepcheck";
+
+const baseline: Trace = {
+  version: "1.0", events: [], usage: { input_tokens: 120, output_tokens: 80 },
+};
+const candidate: Trace = {
+  ...baseline, usage: { input_tokens: 120, output_tokens: 181 },
+};
+const policy: RegressionPolicy = {
+  version: "1.0", regression: { max_tokens_increase: 100 },
+};
+
+const report = compare(baseline, candidate, policy);
+if (report.passed || report.tokens.delta !== 101) {
+  throw new Error("Expected a 101-token increase");
+}
+console.log("Token increase", report.tokens.delta);
+```
+
+Use a TypeScript compiler with NodeNext module resolution to type-check the example. Node.js 24 or later can also run it directly with `node budget.mts`.
+
+## Inputs and reports
+
+- Pass traces as JSON-compatible objects or JSON strings. Policies also accept YAML strings. Read files into strings before calling the API.
+- Use `compare` or `compareJunit` to track budget changes, new tools and increased failures.
+- Use safe integers in objects. For larger counters, pass original JSON text to `evaluateJson` or `compareJson` and preserve the returned JSON text.
+- For browsers, serve `index.js` and its sibling `pkg/` directory together over HTTP with the Wasm file served as `application/wasm`.
+
+See the [API guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/bindings/README.md#api), [rule reference](https://github.com/SudathTennakoon/agentstepcheck/blob/main/crates/agentstepcheck-cli/README.md#rule-file-version-10) and [regression policies](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/regression.md).
