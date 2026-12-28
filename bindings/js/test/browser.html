@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>AgentStepCheck browser smoke test</title>
+<body>Loading the packaged evaluator…</body>
+<script type="module">
+  import { evaluate, listRules, validateRules } from "../index.js";
+  const policy = {version: "1.0", rules: [{called: {tool: "lookup"}}]};
+  const result = evaluate({version: "1.0", events: []}, policy, {strict: true});
+  if (listRules().length === 22 && validateRules(policy).rules === 1 &&
+      !result.passed && result.outcomes[0].code === "NotCalled") {
+    document.body.dataset.result = "passed";
+  }
+</script>

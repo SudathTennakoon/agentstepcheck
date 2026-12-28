@@ -37,45 +37,75 @@ function decode(json) {
   });
 }
 
-export function validate(trace) {
-  return decode(engine.validate(encode(trace)));
+function settings(limits = {}) {
+  if (!limits || typeof limits !== "object" || Array.isArray(limits)) {
+    throw new TypeError("Expected a limits object");
+  }
+  return encode(limits);
 }
 
-export function evaluateJson(trace, policy) {
-  return engine.evaluate(encode(trace), encode(policy), false);
+export function validateRules(policy, limits) {
+  return decode(engine.validate_rules(encode(policy), settings(limits)));
 }
 
-export function evaluate(trace, policy) {
-  return decode(evaluateJson(trace, policy));
+export function validateConfig(policy, limits) {
+  return decode(engine.validate_config(encode(policy), settings(limits)));
 }
 
-export function evaluateJunit(trace, policy) {
-  return engine.evaluate(encode(trace), encode(policy), true);
+export function listRules() {
+  return decode(engine.list_rules());
 }
 
-export function assertMatches(trace, policy) {
-  const report = evaluate(trace, policy);
+export function explain(name) {
+  const entry = listRules().find(rule => rule.name === name);
+  if (!entry) throw new RangeError("Unknown rule");
+  return entry;
+}
+
+export function schemaJson(name) {
+  if (typeof name !== "string") throw new TypeError("Expected a schema name");
+  return engine.schema(name);
+}
+
+export function validate(trace, limits) {
+  return decode(engine.validate(encode(trace), settings(limits)));
+}
+
+export function evaluateJson(trace, policy, limits) {
+  return engine.evaluate(encode(trace), encode(policy), false, settings(limits));
+}
+
+export function evaluate(trace, policy, limits) {
+  return decode(evaluateJson(trace, policy, limits));
+}
+
+export function evaluateJunit(trace, policy, limits) {
+  return engine.evaluate(encode(trace), encode(policy), true, settings(limits));
+}
+
+export function assertMatches(trace, policy, limits) {
+  const report = evaluate(trace, policy, limits);
   if (!report.passed) {
     const failures = report.outcomes.filter(item => item.status !== "passed");
     throw new Error(failures.map(item => item.rule + " [" + item.code + "]").join(", "));
   }
 }
 
-function comparison(baseline, candidate, policy, junit) {
-  return engine.compare(encode(baseline), encode(candidate), junit,
+function comparison(baseline, candidate, policy, junit, limits) {
+  return engine.compare(encode(baseline), encode(candidate), junit, settings(limits),
     policy === undefined ? undefined : encode(policy));
 }
 
-export function compareJson(baseline, candidate, policy) {
-  return comparison(baseline, candidate, policy, false);
+export function compareJson(baseline, candidate, policy, limits) {
+  return comparison(baseline, candidate, policy, false, limits);
 }
 
-export function compare(baseline, candidate, policy) {
-  return decode(compareJson(baseline, candidate, policy));
+export function compare(baseline, candidate, policy, limits) {
+  return decode(compareJson(baseline, candidate, policy, limits));
 }
 
-export function compareJunit(baseline, candidate, policy) {
-  return comparison(baseline, candidate, policy, true);
+export function compareJunit(baseline, candidate, policy, limits) {
+  return comparison(baseline, candidate, policy, true, limits);
 }
 
 export function fromOtlpJson(document, traceId) {

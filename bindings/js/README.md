@@ -4,6 +4,21 @@
 
 Check recorded tool calls against 22 built-in rules and compare new runs with a baseline. The package includes a WebAssembly build of the Rust evaluator and TypeScript declarations. Evaluation runs locally without a model, API keys or a separate CLI.
 
+## 0.6.0 preview
+
+The commands under Install use the published 0.5.0 release. The following additions require the 0.6.0 checkout. See the [agent guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/ai-agents.md) for a complete workflow. Always preserve the original JSON string when checking for duplicate keys. Once an object has been constructed, the discarded keys cannot be recovered. Limits are per document. Existing calls keep their defaults.
+
+```js
+import { listRules, explain, schemaJson, validateRules, evaluate } from "agentstepcheck";
+const policy = { version: "1.0", rules: [explain("called").example] };
+console.log(listRules().length, validateRules(policy).rules);
+console.log(schemaJson("trace"));
+const run = '{"version":"1.0","events":[]}';
+console.log(evaluate(run, policy, { strict: true, max_events: 1000 }).outcomes[0].code);
+```
+
+Use `validateConfig(policy)` to check a regression configuration. The optional final limits object accepts `strict`, `max_input_bytes`, `max_events`, `max_depth` and `max_rules` on validation, evaluation, assertions and comparisons. For default regression settings pass `undefined` before the limits. `schemaJson` returns the full JSON text to preserve large integer bounds.
+
 ## Install
 
 Use Node.js 20 or later and ES modules. No Rust toolchain is needed to use the published package.

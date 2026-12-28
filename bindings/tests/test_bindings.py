@@ -109,5 +109,55 @@ class BindingTests(unittest.TestCase):
             asc.from_otlp(data, "bad")
 
 
+class DiscoveryTests(unittest.TestCase):
+    def test_schemas(self):
+        for name in ("trace", "rules", "regression", "report", "comparison", "batch-report"):
+            self.assertEqual(asc.schema(name)["type"], "object")
+        with self.assertRaises(ValueError):
+            asc.schema("invalid")
+        with self.assertRaises(ValueError):
+            asc.explain("unknown")
+
+    def test_catalog_count(self):
+        self.assertEqual(len(asc.list_rules()), 22)
+
+    def test_strict_limits(self):
+        ambiguous = '{"version":"1.0","events":[{"type":"tool_call","tool":"a","id":"a","args":{"x":1,"x":2}}]}'
+        self.assertEqual(asc.validate(ambiguous)["calls"], 1)
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            asc.validate(ambiguous, limits={"strict": True})
+        with self.assertRaises(ValueError):
+            asc.evaluate(GOOD, RULES, limits={"max_rules": 21})
+        with self.assertRaises(ValueError):
+            asc.compare(GOOD, BAD, limits={"max_events": 2})
+        with self.assertRaises(ValueError):
+            asc.validate(GOOD, limits={"max_input_bytes": 4})
+        self.assertEqual(asc.validate_rules(RULES, limits={"max_rules": 22})["rules"], 22)
+
+    def test_semantic_errors(self):
+        with self.assertRaisesRegex(ValueError, "rule 1"):
+            asc.validate_rules(policy({"before": {"first": "a", "second": "a"}}))
+        self.assertTrue(asc.validate_config(fixture("regression.yaml"))["valid"])
+        with self.assertRaises(ValueError):
+            asc.validate_config({"version": "1.0", "regression": {
+                "deny_new_tools": False, "deny_new_failures": False,
+            }})
+
+
+def catalog_case(info):
+    def check(self):
+        doc = policy(info["example"])
+        self.assertEqual(asc.explain(info["name"]), info)
+        self.assertEqual(asc.validate_rules(doc)["rules"], 1)
+        outcome = asc.evaluate(EMPTY, doc)["outcomes"][0]
+        self.assertEqual(outcome["rule"], info["name"])
+        self.assertIn(outcome["code"], info["diagnostic_codes"])
+    return check
+
+
+for entry in asc.list_rules():
+    setattr(DiscoveryTests, "test_catalog_" + entry["name"], catalog_case(entry))
+
+
 if __name__ == "__main__":
     unittest.main()

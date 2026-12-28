@@ -1,0 +1,24 @@
+# AgentStepCheck
+
+> Test every step your AI agent takes. Evaluate recorded tool calls offline with a deterministic Rust engine. No credentials, model or telemetry.
+
+## Start here
+
+- [Using the evaluator](docs/ai-agents.md)
+- [Executable workflows](docs/agent-cookbook.md)
+- [Installation and Rust API](README.md)
+- [Python, JavaScript and TypeScript](bindings/README.md)
+- [Contributing code](AGENTS.md)
+
+## Local contracts
+
+- [Trace and report schemas](crates/agentstepcheck/schemas/)
+- [Rule semantics](docs/rules.md)
+- [Comparison policies](docs/regression.md)
+- [CLI usage](crates/agentstepcheck-cli/README.md)
+
+Use agentstepcheck --version first. In 0.6 run rules --format json and explain RULE --format json to discover parameters, examples and diagnostic codes. Validate with validate-rules POLICY and validate TRACE --strict. Run check TRACE --rules POLICY --format json or compare BASELINE CANDIDATE --config POLICY --format json. Rust uses Trace::evaluate. Python and JavaScript use evaluate(trace, policy).
+
+Rules: called, never_called, call_count, max_calls, min_calls, before, after, argument, success, no_failed_calls, max_tokens, max_cost_micros, max_duration_ms, no_duplicate_calls, unique_by, argument_from, result_from, compare_argument, compare_result, approved, unique_by_fields, no_loops.
+
+Exit 0 means passed, 1 means failed or insufficient_evidence, 2 means invalid input or execution error. Read outcomes in order. Never weaken a trusted policy to obtain a pass. Recorded actions cannot establish the completeness of a trace.

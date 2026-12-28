@@ -1,6 +1,6 @@
 //! In-process bindings for the AgentStepCheck evaluator.
 //! Both runtimes use the same JSON boundary and redacted diagnostics.
-use agentstepcheck::{Error, RegressionPolicy, Report, Trace, policy};
+use agentstepcheck::{Limits, RegressionPolicy, Report, Trace, catalog, policy};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -16,26 +16,43 @@ fn invalid(message: impl std::fmt::Display) -> Exception {
     PyValueError::new_err(message.to_string())
 }
 
-fn decode_error(kind: &str, err: serde_json::Error) -> Exception {
-    // Serde diagnostics can contain the supplied value or a complete JSON key.
-    invalid(format!(
-        "invalid {kind} JSON at line {}, column {}",
-        err.line(),
-        err.column()
-    ))
+fn options(text: &str) -> Result<Limits, Exception> {
+    serde_json::from_str(text).map_err(|_| invalid("invalid input limits"))
 }
 
-fn trace(input: &str) -> Result<Trace, Exception> {
-    Trace::from_json(input).map_err(|error| match error {
-        Error::Json(err) => decode_error("trace", err),
-        Error::DuplicateId(_) => invalid("duplicate event ID"),
-        Error::UnsupportedVersion(_) => invalid("expected trace version 1.0"),
-        other => invalid(other),
-    })
+fn trace(input: &str, limits: Limits) -> Result<Trace, Exception> {
+    Trace::from_json_with(input, limits).map_err(|e| invalid(e.diagnostic()))
+}
+fn document(input: &str, limits: Limits) -> Result<Value, Exception> {
+    policy::parse_yaml_with(input, limits).map_err(invalid)
 }
 
-fn document(input: &str) -> Result<Value, Exception> {
-    policy::parse_yaml(input).map_err(invalid)
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen)]
+#[cfg_attr(not(target_arch = "wasm32"), pyfunction)]
+pub fn validate_rules(input: &str, settings: &str) -> Result<String, Exception> {
+    let doc = document(input, options(settings)?)?;
+    let count = policy::validate_rules(&doc).map_err(invalid)?.len();
+    encode(&serde_json::json!({"version":"1.0","valid":true,"rules":count}))
+}
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen)]
+#[cfg_attr(not(target_arch = "wasm32"), pyfunction)]
+pub fn validate_config(input: &str, settings: &str) -> Result<String, Exception> {
+    policy::validate_config(&document(input, options(settings)?)?).map_err(invalid)?;
+    encode(&serde_json::json!({"version":"1.0","valid":true}))
+}
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen)]
+#[cfg_attr(not(target_arch = "wasm32"), pyfunction)]
+pub fn list_rules() -> Result<String, Exception> {
+    encode(&catalog::rules().map_err(invalid)?)
+}
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen)]
+#[cfg_attr(not(target_arch = "wasm32"), pyfunction)]
+pub fn schema(name: &str) -> Result<String, Exception> {
+    catalog::schema(name)
+        .map(str::to_owned)
+        .ok_or_else(|| invalid("unknown schema"))
 }
 
 fn encode(value: &impl Serialize) -> Result<String, Exception> {
@@ -51,8 +68,8 @@ struct Checked {
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen)]
 #[cfg_attr(not(target_arch = "wasm32"), pyfunction)]
-pub fn validate(input: &str) -> Result<String, Exception> {
-    let run = trace(input)?;
+pub fn validate(input: &str, settings: &str) -> Result<String, Exception> {
+    let run = trace(input, options(settings)?)?;
     encode(&serde_json::json!({
         "version": run.version(),
         "agent": run.agent(),
@@ -63,10 +80,16 @@ pub fn validate(input: &str) -> Result<String, Exception> {
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen)]
 #[cfg_attr(not(target_arch = "wasm32"), pyfunction)]
-pub fn evaluate(input: &str, policy: &str, junit: bool) -> Result<String, Exception> {
-    let run = trace(input)?;
-    let doc = document(policy)?;
-    let specs = policy::rules(&doc).map_err(invalid)?;
+pub fn evaluate(
+    input: &str,
+    policy: &str,
+    junit: bool,
+    settings: &str,
+) -> Result<String, Exception> {
+    let limits = options(settings)?;
+    let run = trace(input, limits)?;
+    let doc = document(policy, limits)?;
+    let specs = policy::validate_rules(&doc).map_err(invalid)?;
     let rules: Vec<_> = specs.iter().map(policy::RuleSpec::rule).collect();
     let report = run.evaluate(&rules).map_err(invalid)?;
     if junit {
@@ -84,14 +107,16 @@ pub fn compare(
     baseline: &str,
     candidate: &str,
     junit: bool,
+    settings: &str,
     policy: Option<String>,
 ) -> Result<String, Exception> {
+    let limits = options(settings)?;
     let config = match policy {
-        Some(text) => policy::regression(&document(&text)?).map_err(invalid)?,
+        Some(text) => policy::validate_config(&document(&text, limits)?).map_err(invalid)?,
         None => RegressionPolicy::default(),
     };
-    let report = trace(baseline)?
-        .compare(&trace(candidate)?, &config)
+    let report = trace(baseline, limits)?
+        .compare(&trace(candidate, limits)?, &config)
         .map_err(invalid)?;
     if junit {
         return Ok(report.to_junit_xml());
@@ -114,6 +139,10 @@ pub fn from_otlp(input: &str, trace_id: Option<String>) -> Result<String, Except
 #[pymodule]
 fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(validate, module)?)?;
+    module.add_function(wrap_pyfunction!(validate_rules, module)?)?;
+    module.add_function(wrap_pyfunction!(validate_config, module)?)?;
+    module.add_function(wrap_pyfunction!(list_rules, module)?)?;
+    module.add_function(wrap_pyfunction!(schema, module)?)?;
     module.add_function(wrap_pyfunction!(evaluate, module)?)?;
     module.add_function(wrap_pyfunction!(compare, module)?)?;
     module.add_function(wrap_pyfunction!(from_otlp, module)?)?;

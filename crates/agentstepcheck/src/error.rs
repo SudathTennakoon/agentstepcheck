@@ -4,6 +4,12 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum Error {
+    /// A JSON object repeated a key in strict mode.
+    #[error("duplicate JSON object key")]
+    DuplicateKey,
+    /// An explicitly configured per-document bound was exceeded.
+    #[error("input limit exceeded: {0}")]
+    LimitExceeded(&'static str),
     /// Reading the trace failed.
     #[error("could not read trace: {0}")]
     Io(#[from] std::io::Error),
@@ -41,4 +47,21 @@ pub enum Error {
     /// Selective redaction requires valid JSON Pointers.
     #[error("provide a non-empty list of valid JSON Pointers for redaction")]
     InvalidRedaction,
+}
+
+impl Error {
+    /// Diagnostic for untrusted recording inputs, without echoed version strings,
+    /// identifiers, JSON keys or payload values. File names are left to callers.
+    pub fn diagnostic(&self) -> String {
+        match self {
+            Self::Json(e) => format!(
+                "invalid trace JSON or schema at line {}, column {}",
+                e.line(),
+                e.column()
+            ),
+            Self::DuplicateId(_) => "duplicate event ID".into(),
+            Self::UnsupportedVersion(_) => "unsupported trace version, expected 1.0".into(),
+            other => other.to_string(),
+        }
+    }
 }

@@ -34,3 +34,7 @@ Document changes to comparison policies, evidence handling and output in `docs/r
 For changes to custom rules or telemetry import, update `docs/extensions.md`. Exercise both feature configurations. Keep examples and fixtures local and synthetic. Test untrusted input without printing raw arguments or results.
 
 For Rig changes, update [the Rig guide](docs/rig.md). Check that the local example still produces the JSON in `crates/agentstepcheck-cli/examples/rig/quote.json`. Keep Rig out of the default dependency graph.
+
+## 0.6 verification
+
+Use [AGENTS.md](AGENTS.md) for repository conventions and [the release checklist](docs/release-checklist.md) for packaging. With the local bindings installed, run `python examples/agents/verify.py target/debug/agentstepcheck`, `python tests/conformance/verify.py target/debug/agentstepcheck --schemas` and `python scripts/release_checks.py`. The optional schema check requires the development-only Python package jsonschema 4.18 or later. Run `python bindings/tests/browser.py` with a Chromium executable path to verify the local Wasm build. Keep examples and shared expected outcomes synchronized.

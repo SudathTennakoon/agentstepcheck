@@ -1,0 +1,5 @@
+version: "1.0"
+rules:
+  - {"before":{"first":"read_file","second":"edit_file"}}
+  - {"called":{"tool":"run_tests"}}
+  - {"success":{"tool":"run_tests"}}

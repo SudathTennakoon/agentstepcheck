@@ -22,6 +22,13 @@ def run_json(args, directory, expected=0):
     return json.loads(process.stdout)
 
 
+def verify_baseline(name, report):
+    snapshot = ROOT / "tests/conformance/expected" / name
+    expected = json.loads(snapshot.read_text(encoding="utf-8"))
+    if report != expected:
+        raise AssertionError(f"Report changed from the 0.5.0 reference for {name}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cli", type=Path, help="Path to the built AgentStepCheck CLI")
@@ -47,6 +54,7 @@ def main():
     for name, status in [("pass.json", 0), ("fail.json", 1)]:
         rust = run_json([cli, "check", name, "-r", "rules.yaml", "--format", "json"],
                         FIXTURES, status)
+        verify_baseline(name, rust)
         # In-memory bindings have no file path to report.
         del rust["path"]
         if not rust == asc.evaluate(read(name), read("rules.yaml")) == node[name]:
@@ -54,6 +62,7 @@ def main():
 
     rust = run_json([cli, "compare", "pass.json", "fail.json", "-c", "regression.yaml",
                      "--format", "json"], FIXTURES, 1)
+    verify_baseline("compare.json", rust)
     python = asc.compare(read("pass.json"), read("fail.json"), read("regression.yaml"))
     if not rust == python == node["regression"]:
         raise AssertionError("Regression reports differ")

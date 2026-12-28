@@ -1,0 +1,4 @@
+version: "1.0"
+rules:
+  - {"max_tokens":{"limit":100}}
+  - {"no_loops":{"repetitions":3,"max_period":1}}

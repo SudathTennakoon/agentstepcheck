@@ -23,3 +23,14 @@ const partial: Rule = { argument_from: { source: "a", source_field: "/x", target
 compare(trace, trace, { version: "1.0", regression: { max_tokens_increase: "5" } });
 // @ts-expect-error tool name is mandatory
 evaluate(trace, { version: "1.0", rules: [{ called: {} }] });
+
+import { validateRules, validateConfig, listRules, schemaJson, explain } from "agentstepcheck";
+const count: number = validateRules(policy, { max_rules: 10 }).rules;
+const valid: true = validateConfig({version: "1.0", regression: {deny_new_tools: true}}).valid;
+const entry: Rule = explain(listRules()[0].name).example;
+const schema: string = schemaJson("rules");
+evaluate(trace, policy, {strict: true, max_events: 5});
+// @ts-expect-error strict is a boolean
+validate(trace, {strict: "on"});
+// @ts-expect-error only documented schemas are accepted
+schemaJson("other");

@@ -1,0 +1,30 @@
+{
+  "version": "1.0",
+  "events": [
+    {
+      "type": "tool_call",
+      "id": "1",
+      "tool": "read_file",
+      "args": {
+        "file": "lib.rs"
+      },
+      "success": true
+    },
+    {
+      "type": "tool_call",
+      "id": "2",
+      "tool": "edit_file",
+      "args": {
+        "file": "lib.rs"
+      },
+      "success": true
+    },
+    {
+      "type": "tool_call",
+      "id": "3",
+      "tool": "run_tests",
+      "args": {},
+      "success": false
+    }
+  ]
+}

@@ -4,7 +4,31 @@
 
 AgentStepCheck checks recorded AI agent behaviour against YAML rules. Use it in a terminal or CI to catch unapproved refunds, repeated actions and budget overruns. Checks run locally and never execute the recorded tools.
 
-**New in 0.5.0** — [Reuse a CLI policy](#reuse-a-cli-policy) in Rust, Python, JavaScript and TypeScript. All four use the same Rust decoder for YAML policies. Existing commands, schema 1.0 traces and version 1.0 policies work unchanged.
+## 0.6.0 preview from this checkout
+
+The published packages below are 0.5.0. To try the new commands locally, run `cargo install --locked --path crates/agentstepcheck-cli` from the repository root in an isolated environment. The existing 22 rules, version 1.0 documents, CLI exit codes and report formats remain supported.
+
+```sh
+agentstepcheck rules --format json
+agentstepcheck explain approved --format json
+agentstepcheck schema trace
+agentstepcheck validate-rules examples/agents/deployment/rules.yaml
+agentstepcheck validate-config crates/agentstepcheck-cli/examples/regression.yaml
+agentstepcheck check examples/agents/deployment/pass.json --rules examples/agents/deployment/rules.yaml --strict --format json --error-format json
+```
+
+For coding agents, start with [the workflow guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/ai-agents.md), [tested examples](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/agent-cookbook.md) or [llms.txt](https://github.com/SudathTennakoon/agentstepcheck/blob/main/llms.txt). See [production usage](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/production.md), [schemas](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/schemas.md) and [benchmarks](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/performance.md).
+
+### Batch and output options
+
+- `check --recursive` includes nested directories. Directory entries that are symlinks are skipped. The explicit input path can itself resolve to a link.
+- `--fail-fast` on check stops after the first unsuccessful file. Counts and exit precedence cover only visited files.
+- `--format jsonl` emits one JSON object per checked or invalid file in sorted path order, then a summary for directory runs. A single check or comparison emits one object.
+- `check` and `compare` accept `--output PATH` for a new file, `--quiet` to suppress the report, and `--summary-only` for counts in text or JSON. Quiet conflicts with output and summary-only.
+- `--strict` checks JSON object keys before decoding. `--max-input-bytes`, `--max-depth`, `--max-events` and `--max-rules` set per-document bounds. These options are independent.
+- `--error-format json` reports fatal execution errors on stderr. CLI syntax errors still use the argument parser's text. Batch file errors stay in the batch.
+
+
 
 ## Choose a package
 

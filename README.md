@@ -4,7 +4,20 @@
 
 AgentStepCheck checks recorded AI agent behaviour against 22 deterministic rules and compares new recordings with a baseline. Catch duplicate refunds, missing approvals, new tool failures and budget increases. Evaluation runs locally without a model, API keys, network access, database or async runtime.
 
-**New in 0.5.0** — [Use the CLI’s YAML policies in Rust tests](#share-a-yaml-policy) with the optional `yaml` feature. Existing schema 1.0 traces and version 1.0 policies work unchanged.
+## 0.6.0 preview from this checkout
+
+The published packages below are 0.5.0. To try the new commands locally, run `cargo install --locked --path crates/agentstepcheck-cli` from the repository root in an isolated environment. The existing 22 rules, version 1.0 documents, CLI exit codes and report formats remain supported.
+
+```sh
+agentstepcheck rules --format json
+agentstepcheck explain approved --format json
+agentstepcheck schema trace
+agentstepcheck validate-rules examples/agents/deployment/rules.yaml
+agentstepcheck validate-config crates/agentstepcheck-cli/examples/regression.yaml
+agentstepcheck check examples/agents/deployment/pass.json --rules examples/agents/deployment/rules.yaml --strict --format json --error-format json
+```
+
+For coding agents, start with [the workflow guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/ai-agents.md), [tested examples](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/agent-cookbook.md) or [llms.txt](https://github.com/SudathTennakoon/agentstepcheck/blob/main/llms.txt). See [production usage](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/production.md), [schemas](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/schemas.md) and [benchmarks](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/performance.md).
 
 The Python package is now available on PyPI. JavaScript and TypeScript share one npm package with a WebAssembly engine and TypeScript declarations. Both packages run the same 22 checks as the CLI and accept the same YAML policies.
 
@@ -374,7 +387,7 @@ This repository’s [workflow](https://github.com/SudathTennakoon/agentstepcheck
 
 ## Scope and roadmap
 
-The next planned milestones are production readiness in 0.6.0 and a stable API in 1.0.0.
+The 0.6.0 preview focuses on production and AI agent workflows. A stable API is planned for 1.0.0.
 
 A recording can only show observed behaviour. AgentStepCheck cannot authorize actions, block tool execution or prove that a trace is complete. Traces are held in memory. Ordering checks do not correlate independent transactions.
 

@@ -32,6 +32,12 @@ jobs:
       - run: cargo run --locked --example audit
       - run: cargo run --locked --example custom
       - run: cargo run --locked -p agentstepcheck --features rig --example rig
+      - name: Verify the full agent workflow corpus
+        if: runner.os == 'Linux'
+        run: |
+          cargo build --locked -p agentstepcheck-cli
+          python3 examples/agents/verify.py target/debug/agentstepcheck
+          python3 scripts/release_checks.py
       - name: Check CLI examples
         run: cargo run --locked -p agentstepcheck-cli -- check crates/agentstepcheck-cli/examples/pass.json --rules crates/agentstepcheck-cli/examples/rules.yaml --format json
       - name: Compare a recording with its baseline
@@ -81,6 +87,7 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npm run typecheck
+      - run: python ../tests/browser.py
       - run: node examples/refund.js
       - run: node examples/budget.ts
       - run: npm pack --ignore-scripts
@@ -90,4 +97,28 @@ jobs:
           npm install --prefix ../target/consumer --ignore-scripts --no-audit --no-fund "$PWD"/agentstepcheck-*.tgz
           python -m pip install ..
           cargo build --locked --manifest-path ../../Cargo.toml -p agentstepcheck-cli
+          python -m pip install "jsonschema>=4.18,<5"
+          python ../../tests/conformance/verify.py ../../target/debug/agentstepcheck --js-dir ../target/consumer --schemas
           python ../tests/parity.py ../../target/debug/agentstepcheck --js-dir ../target/consumer
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "20"
+      - run: npm test
+      - run: node examples/refund.js
+
+  minimums:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.10"
+      - run: rustup toolchain install 1.90.0 --profile minimal
+      - run: cargo +1.90.0 test --locked --workspace
+      - run: rustup toolchain install stable --profile minimal
+      - run: rustup default stable
+      - run: python -m pip install ./bindings
+      - run: python -m unittest discover -s bindings/tests

@@ -1,0 +1,99 @@
+name: Release checks (build only)
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    name: Python wheel (${{ matrix.target }}, ${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: x86_64 }
+          - { os: ubuntu-latest, target: x86_64 }
+          - { os: ubuntu-24.04-arm, target: aarch64 }
+          - { os: macos-latest, target: aarch64 }
+          - { os: macos-15-intel, target: x86_64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: build
+          target: ${{ matrix.target }}
+          manylinux: auto
+          args: --release --locked --manifest-path bindings/Cargo.toml --out dist
+      - name: Install only the built wheel
+        run: >-
+          python -m pip install --no-index --no-deps --only-binary=:all: --find-links dist agentstepcheck
+      - run: python -m unittest discover -s bindings/tests
+      - run: python scripts/release_checks.py dist --write-checksums
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.os }}-${{ matrix.target }}
+          path: dist/
+
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+      - run: rustup default stable
+      - run: cargo install wasm-bindgen-cli --version 0.2.131 --locked
+      - run: cargo package --locked --workspace --no-verify
+      - run: python scripts/verify_crates.py target/package
+      - run: mkdir dist && cp target/package/*.crate dist/
+      - run: python -m pip install "maturin>=1.12,<2"
+      - run: maturin sdist --manifest-path bindings/Cargo.toml --out dist
+      - run: python -m pip install dist/*.tar.gz
+      - run: python -m unittest discover -s bindings/tests
+      - run: npm ci && npm pack --pack-destination ../../dist
+        working-directory: bindings/js
+      - run: npm install --prefix target/consumer --ignore-scripts --no-audit --no-fund "$PWD"/dist/*.tgz
+      - run: cargo build --locked -p agentstepcheck-cli
+      - run: python tests/conformance/verify.py target/debug/agentstepcheck --js-dir target/consumer
+      - run: python scripts/release_checks.py dist --write-checksums
+      - uses: actions/upload-artifact@v4
+        with:
+          name: local-packages
+          path: dist/
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: cargo install cargo-audit --locked
+      - run: cargo audit --file Cargo.lock
+      - run: cargo audit --file bindings/Cargo.lock
+
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup component add llvm-tools-preview
+      - run: cargo install cargo-llvm-cov --locked
+      - run: cargo llvm-cov --locked --workspace --all-features --lcov --output-path coverage.info
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rust-coverage
+          path: coverage.info

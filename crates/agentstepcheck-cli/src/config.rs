@@ -1,9 +1,14 @@
 //! Read versioned YAML policies using the same schema as the bindings.
 use agentstepcheck::{RegressionPolicy, policy};
-pub use policy::{PolicyError as ConfigError, parse_yaml as parse};
+pub use policy::PolicyError as ConfigError;
+#[cfg(test)]
+use policy::parse_yaml as parse;
 
-pub fn regression(input: &str) -> Result<RegressionPolicy, ConfigError> {
-    policy::regression(&parse(input)?)
+pub fn regression(
+    input: &str,
+    limits: agentstepcheck::Limits,
+) -> Result<RegressionPolicy, ConfigError> {
+    policy::validate_config(&policy::parse_yaml_with(input, limits)?)
 }
 
 #[cfg(test)]

@@ -1,0 +1,135 @@
+[
+  {
+    "scenario": "coding-assistant",
+    "trace": "pass",
+    "exit": 0,
+    "codes": []
+  },
+  {
+    "scenario": "coding-assistant",
+    "trace": "fail",
+    "exit": 1,
+    "codes": [
+      "CallFailed"
+    ]
+  },
+  {
+    "scenario": "coding-assistant",
+    "trace": "missing",
+    "exit": 1,
+    "codes": [
+      "MissingOutcome"
+    ]
+  },
+  {
+    "scenario": "deployment",
+    "trace": "pass",
+    "exit": 0,
+    "codes": []
+  },
+  {
+    "scenario": "deployment",
+    "trace": "fail",
+    "exit": 1,
+    "codes": [
+      "ApprovalDenied"
+    ]
+  },
+  {
+    "scenario": "deployment",
+    "trace": "missing",
+    "exit": 1,
+    "codes": [
+      "MissingTool"
+    ]
+  },
+  {
+    "scenario": "package-publishing",
+    "trace": "pass",
+    "exit": 0,
+    "codes": []
+  },
+  {
+    "scenario": "package-publishing",
+    "trace": "fail",
+    "exit": 1,
+    "codes": [
+      "ForbiddenCall"
+    ]
+  },
+  {
+    "scenario": "package-publishing",
+    "trace": "missing",
+    "exit": 1,
+    "codes": [
+      "MissingOutcome"
+    ]
+  },
+  {
+    "scenario": "research",
+    "trace": "pass",
+    "exit": 0,
+    "codes": []
+  },
+  {
+    "scenario": "research",
+    "trace": "fail",
+    "exit": 1,
+    "codes": [
+      "ArgumentMismatch"
+    ]
+  },
+  {
+    "scenario": "research",
+    "trace": "missing",
+    "exit": 1,
+    "codes": [
+      "MissingArgument"
+    ]
+  },
+  {
+    "scenario": "customer-support",
+    "trace": "pass",
+    "exit": 0,
+    "codes": []
+  },
+  {
+    "scenario": "customer-support",
+    "trace": "fail",
+    "exit": 1,
+    "codes": [
+      "ComparisonFailed"
+    ]
+  },
+  {
+    "scenario": "customer-support",
+    "trace": "missing",
+    "exit": 1,
+    "codes": [
+      "MissingResult"
+    ]
+  },
+  {
+    "scenario": "budget-control",
+    "trace": "pass",
+    "exit": 0,
+    "codes": []
+  },
+  {
+    "scenario": "budget-control",
+    "trace": "fail",
+    "exit": 1,
+    "codes": [
+      "BudgetExceeded",
+      "LoopDetected"
+    ]
+  },
+  {
+    "scenario": "budget-control",
+    "trace": "missing",
+    "exit": 1,
+    "codes": [
+      "MissingUsage"
+    ]
+  }
+]

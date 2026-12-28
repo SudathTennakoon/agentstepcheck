@@ -1,0 +1,405 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AgentStepCheck comparison 1.0",
+  "type": "object",
+  "properties": {
+    "passed": {
+      "type": "boolean"
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "passed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "insufficient_evidence": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "passed",
+        "failed",
+        "insufficient_evidence"
+      ],
+      "additionalProperties": false
+    },
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "passed",
+              "failed",
+              "insufficient_evidence"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expected": {},
+          "actual": {}
+        },
+        "required": [
+          "rule",
+          "status",
+          "code",
+          "message",
+          "event_id",
+          "expected",
+          "actual"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "baseline_agent": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "candidate_agent": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "calls": {
+      "type": "object",
+      "properties": {
+        "baseline": {
+          "oneOf": [
+            {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+$"
+            }
+          ]
+        },
+        "candidate": {
+          "oneOf": [
+            {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+$"
+            }
+          ]
+        },
+        "delta": {
+          "oneOf": [
+            {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+$"
+            }
+          ]
+        }
+      },
+      "required": [
+        "baseline",
+        "candidate",
+        "delta"
+      ],
+      "additionalProperties": false
+    },
+    "tokens": {
+      "type": "object",
+      "properties": {
+        "baseline": {
+          "oneOf": [
+            {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+$"
+            }
+          ]
+        },
+        "candidate": {
+          "oneOf": [
+            {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+$"
+            }
+          ]
+        },
+        "delta": {
+          "oneOf": [
+            {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+$"
+            }
+          ]
+        }
+      },
+      "required": [
+        "baseline",
+        "candidate",
+        "delta"
+      ],
+      "additionalProperties": false
+    },
+    "cost_micros": {
+      "type": "object",
+      "properties": {
+        "baseline": {
+          "oneOf": [
+            {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+$"
+            }
+          ]
+        },
+        "candidate": {
+          "oneOf": [
+            {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+$"
+            }
+          ]
+        },
+        "delta": {
+          "oneOf": [
+            {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+$"
+            }
+          ]
+        }
+      },
+      "required": [
+        "baseline",
+        "candidate",
+        "delta"
+      ],
+      "additionalProperties": false
+    },
+    "duration_ms": {
+      "type": "object",
+      "properties": {
+        "baseline": {
+          "oneOf": [
+            {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+$"
+            }
+          ]
+        },
+        "candidate": {
+          "oneOf": [
+            {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+$"
+            }
+          ]
+        },
+        "delta": {
+          "oneOf": [
+            {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^-?[0-9]+$"
+            }
+          ]
+        }
+      },
+      "required": [
+        "baseline",
+        "candidate",
+        "delta"
+      ],
+      "additionalProperties": false
+    },
+    "baseline_tools": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "calls": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failures": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unknown": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "calls",
+          "failures",
+          "unknown"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "candidate_tools": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "calls": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failures": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unknown": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "calls",
+          "failures",
+          "unknown"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "new_tools": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "removed_tools": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "new_failures": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "uncertain_failures": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "passed",
+    "summary",
+    "outcomes",
+    "baseline_agent",
+    "candidate_agent",
+    "calls",
+    "tokens",
+    "cost_micros",
+    "duration_ms",
+    "baseline_tools",
+    "candidate_tools",
+    "new_tools",
+    "removed_tools",
+    "new_failures",
+    "uncertain_failures"
+  ],
+  "additionalProperties": false
+}

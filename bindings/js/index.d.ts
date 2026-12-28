@@ -150,17 +150,40 @@ export interface ComparisonReport extends Results {
   uncertain_failures: string[];
 }
 
+export interface Limits {
+  strict?: boolean;
+  max_input_bytes?: number;
+  max_events?: number;
+  max_rules?: number;
+  max_depth?: number;
+}
+
+export interface RuleInfo {
+  name: keyof Parameters;
+  description: string;
+  parameters: Record<string, Json>;
+  required: string[];
+  example: Rule;
+  diagnostic_codes: string[];
+}
+
+export function listRules(): RuleInfo[];
+export function explain(name: string): RuleInfo;
+export function schemaJson(name: "trace" | "rules" | "regression" | "report" | "comparison" | "batch-report"): string;
+export function validateRules(policy: Checks, limits?: Limits): { valid: true; version: "1.0"; rules: number };
+export function validateConfig(policy: Regression, limits?: Limits): { valid: true; version: "1.0" };
+
 type Recording = Trace | string;
 type Checks = Policy | string;
 type Regression = RegressionPolicy | string;
-export function validate(trace: Recording): Metadata;
-export function evaluate(trace: Recording, policy: Checks): Report;
-export function evaluateJson(trace: Recording, policy: Checks): string;
-export function evaluateJunit(trace: Recording, policy: Checks): string;
-export function assertMatches(trace: Recording, policy: Checks): void;
-export function compare(baseline: Recording, candidate: Recording, policy?: Regression): ComparisonReport;
-export function compareJson(baseline: Recording, candidate: Recording, policy?: Regression): string;
-export function compareJunit(baseline: Recording, candidate: Recording, policy?: Regression): string;
+export function validate(trace: Recording, limits?: Limits): Metadata;
+export function evaluate(trace: Recording, policy: Checks, limits?: Limits): Report;
+export function evaluateJson(trace: Recording, policy: Checks, limits?: Limits): string;
+export function evaluateJunit(trace: Recording, policy: Checks, limits?: Limits): string;
+export function assertMatches(trace: Recording, policy: Checks, limits?: Limits): void;
+export function compare(baseline: Recording, candidate: Recording, policy?: Regression, limits?: Limits): ComparisonReport;
+export function compareJson(baseline: Recording, candidate: Recording, policy?: Regression, limits?: Limits): string;
+export function compareJunit(baseline: Recording, candidate: Recording, policy?: Regression, limits?: Limits): string;
 /** Contains unredacted tool inputs and results. */
 export function fromOtlp(document: string | object, traceId?: string): Trace;
 export function fromOtlpJson(document: string | object, traceId?: string): string;

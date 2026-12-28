@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 — Unreleased
+
+- Added optional strict JSON parsing, per-document limits and redacted validation diagnostics. Existing parser defaults and trace and policy version 1.0 remain available.
+- Added independent rules and regression policy validation, local rule discovery, explanations and six bundled JSON schemas in Rust, the CLI, Python and JavaScript with TypeScript declarations.
+- Added JSON Lines batch reports, optional directory recursion, fail-fast processing, new-file report output, summary and quiet modes, and JSON execution errors.
+- Added AI agent guidance, six executable workflow examples, a shared conformance corpus and benchmarks up to 100,000 calls by default.
+- Added browser checks and a manual build-only workflow for packaging, coverage and dependency review. Publication remains pending.
+
+
 ## 0.5.0 — 2026-12-27
 
 Published the [Rust library](https://crates.io/crates/agentstepcheck/0.5.0), [CLI](https://crates.io/crates/agentstepcheck-cli/0.5.0), [Python package on PyPI](https://pypi.org/project/agentstepcheck/0.5.0/) and [JavaScript and TypeScript package on npm](https://www.npmjs.com/package/agentstepcheck/v/0.5.0) at version 0.5.0.

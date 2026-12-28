@@ -1,0 +1,25 @@
+{
+  "version": "1.0",
+  "events": [
+    {
+      "type": "tool_call",
+      "id": "1",
+      "tool": "lookup",
+      "args": {
+        "id": "A"
+      },
+      "success": true,
+      "result": {}
+    },
+    {
+      "type": "tool_call",
+      "id": "2",
+      "tool": "refund",
+      "args": {
+        "order_id": "A",
+        "amount": 400
+      },
+      "success": true
+    }
+  ]
+}

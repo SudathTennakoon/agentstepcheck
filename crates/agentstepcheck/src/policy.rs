@@ -11,6 +11,9 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum PolicyError {
+    /// Input exceeded a caller-supplied policy bound.
+    #[error("policy limit exceeded: {0}")]
+    LimitExceeded(&'static str),
     /// Invalid YAML syntax or unsupported YAML features.
     #[cfg(feature = "yaml")]
     #[error("invalid YAML{0}")]
@@ -24,6 +27,9 @@ pub enum PolicyError {
     /// Malformed regression document.
     #[error("expected version: \"1.0\" and a non-empty regression mapping")]
     RegressionDocument,
+    /// Every regression check is disabled.
+    #[error("enable at least one regression check")]
+    Disabled,
     /// Invalid or unknown setting.
     #[error(
         "invalid regression setting, expected known names with unsigned integer limits or boolean switches"
@@ -43,22 +49,43 @@ pub enum PolicyError {
 /// unsupported tags and non-finite numbers. Diagnostics omit input snippets.
 #[cfg(feature = "yaml")]
 pub fn parse_yaml(input: &str) -> Result<Value, PolicyError> {
+    parse_yaml_with(input, crate::Limits::default())
+}
+
+/// Parse one policy, honoring the caller's byte, nesting and rule bounds.
+/// Rule count is checked after YAML decoding, before building rule specifications.
+#[cfg(feature = "yaml")]
+pub fn parse_yaml_with(input: &str, limits: crate::Limits) -> Result<Value, PolicyError> {
+    if limits.max_input_bytes.is_some_and(|max| input.len() > max) {
+        return Err(PolicyError::LimitExceeded("input bytes"));
+    }
     use serde_saphyr::{MergeKeyPolicy, NonFiniteFloatPolicy, Options};
     let mut options = Options::default();
+    if let Some(depth) = limits.max_depth {
+        let budget = options.budget.get_or_insert_with(Default::default);
+        budget.max_depth = budget.max_depth.min(depth);
+    }
     options.strict_booleans = true;
     options.reject_unsupported_tags = true;
     options.reject_tagged_field_names = true;
     options.merge_keys = MergeKeyPolicy::Error;
     options.non_finite_float_policy = NonFiniteFloatPolicy::RejectAlways;
     options.with_snippet = false;
-    serde_saphyr::from_str_with_options(input, options).map_err(|error| {
+    let doc: Value = serde_saphyr::from_str_with_options(input, options).map_err(|error| {
         // Parser snippets can contain secrets from nearby expected values.
         let at = error
             .location()
             .map(|pos| format!(" at line {}, column {}", pos.line(), pos.column()))
             .unwrap_or_default();
         PolicyError::Yaml(at)
-    })
+    })?;
+    if let (Some(max), Some(entries)) =
+        (limits.max_rules, doc.get("rules").and_then(Value::as_array))
+        && entries.len() > max
+    {
+        return Err(PolicyError::LimitExceeded("rules"));
+    }
+    Ok(doc)
 }
 
 /// Decode a versioned regression policy. The evaluator checks that at least
@@ -75,6 +102,25 @@ pub fn regression(doc: &Value) -> Result<RegressionPolicy, PolicyError> {
         return Err(PolicyError::RegressionSetting);
     }
     RegressionPolicy::deserialize(&doc["regression"]).map_err(|_| PolicyError::RegressionSetting)
+}
+
+/// Validate a complete regression configuration without reading any traces.
+pub fn validate_config(doc: &Value) -> Result<RegressionPolicy, PolicyError> {
+    let policy = regression(doc)?;
+    policy.validate().map_err(|_| PolicyError::Disabled)?;
+    Ok(policy)
+}
+
+/// Validate structure and semantics, reporting one-based rule positions.
+pub fn validate_rules(doc: &Value) -> Result<Vec<RuleSpec<'_>>, PolicyError> {
+    let specs = rules(doc)?;
+    for (i, spec) in specs.iter().enumerate() {
+        spec.rule().validate().map_err(|e| PolicyError::Rule {
+            index: i + 1,
+            message: e.to_string(),
+        })?;
+    }
+    Ok(specs)
 }
 
 /// A decoded rule borrowing its strings from a policy document.

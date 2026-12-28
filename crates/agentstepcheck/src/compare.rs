@@ -24,6 +24,23 @@ pub struct RegressionPolicy {
     pub deny_new_failures: bool,
 }
 
+impl RegressionPolicy {
+    /// Reject configurations that would skip every comparison.
+    pub fn validate(&self) -> Result<(), Error> {
+        if self.deny_new_tools
+            || self.deny_new_failures
+            || self.max_tokens_increase.is_some()
+            || self.max_cost_micros_increase.is_some()
+            || self.max_duration_ms_increase.is_some()
+            || self.max_calls_increase.is_some()
+        {
+            Ok(())
+        } else {
+            Err(Error::EmptyPolicy)
+        }
+    }
+}
+
 impl Default for RegressionPolicy {
     fn default() -> Self {
         Self {
@@ -250,6 +267,7 @@ impl Trace {
         candidate: &Trace,
         policy: &RegressionPolicy,
     ) -> Result<ComparisonReport, Error> {
+        policy.validate()?;
         let base = self.usage().copied().unwrap_or_default();
         let next = candidate.usage().copied().unwrap_or_default();
         // Two u64 counters always fit in a signed 128-bit difference.
@@ -319,9 +337,6 @@ impl Trace {
                 &new_failures,
                 &uncertain_failures,
             ));
-        }
-        if outcomes.is_empty() {
-            return Err(Error::EmptyPolicy);
         }
         let summary = Summary::count(&outcomes);
         Ok(ComparisonReport {

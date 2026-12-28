@@ -1,0 +1,214 @@
+{
+  "path": "fail.json",
+  "passed": false,
+  "agent": "support",
+  "events": 5,
+  "outcomes": [
+    {
+      "rule": "called",
+      "status": "passed",
+      "code": "Passed",
+      "message": "call \"get_order\" at least once",
+      "event_id": null,
+      "expected": null,
+      "actual": null
+    },
+    {
+      "rule": "never_called",
+      "status": "passed",
+      "code": "Passed",
+      "message": "never call \"delete_customer\"",
+      "event_id": null,
+      "expected": null,
+      "actual": null
+    },
+    {
+      "rule": "call_count",
+      "status": "failed",
+      "code": "CallCount",
+      "message": "call \"refund\" exactly 1 times — unexpected number of calls",
+      "event_id": null,
+      "expected": 1,
+      "actual": 3
+    },
+    {
+      "rule": "max_calls",
+      "status": "failed",
+      "code": "CallCount",
+      "message": "make at most 2 calls — call count outside limit",
+      "event_id": null,
+      "expected": 2,
+      "actual": 4
+    },
+    {
+      "rule": "min_calls",
+      "status": "passed",
+      "code": "Passed",
+      "message": "make at least 2 calls",
+      "event_id": null,
+      "expected": null,
+      "actual": null
+    },
+    {
+      "rule": "before",
+      "status": "passed",
+      "code": "Passed",
+      "message": "call \"get_order\" before \"refund\"",
+      "event_id": null,
+      "expected": null,
+      "actual": null
+    },
+    {
+      "rule": "after",
+      "status": "passed",
+      "code": "Passed",
+      "message": "call \"refund\" after \"get_order\"",
+      "event_id": null,
+      "expected": null,
+      "actual": null
+    },
+    {
+      "rule": "argument",
+      "status": "failed",
+      "code": "ArgumentMismatch",
+      "message": "match argument \"/payment/currency\" on every \"refund\" call — argument differs",
+      "event_id": "pay",
+      "expected": "[REDACTED]",
+      "actual": "[REDACTED]"
+    },
+    {
+      "rule": "success",
+      "status": "failed",
+      "code": "CallFailed",
+      "message": "all \"refund\" calls succeed — recorded failure",
+      "event_id": "pay",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "rule": "no_failed_calls",
+      "status": "failed",
+      "code": "CallFailed",
+      "message": "all calls succeed — recorded failure",
+      "event_id": "pay",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "rule": "max_tokens",
+      "status": "failed",
+      "code": "BudgetExceeded",
+      "message": "use at most 5000 tokens — limit exceeded",
+      "event_id": null,
+      "expected": 5000,
+      "actual": 5800
+    },
+    {
+      "rule": "max_cost_micros",
+      "status": "failed",
+      "code": "BudgetExceeded",
+      "message": "spend at most 20000 micros — limit exceeded",
+      "event_id": null,
+      "expected": 20000,
+      "actual": 20001
+    },
+    {
+      "rule": "max_duration_ms",
+      "status": "failed",
+      "code": "BudgetExceeded",
+      "message": "finish within 1500 ms — limit exceeded",
+      "event_id": null,
+      "expected": 1500,
+      "actual": 1501
+    },
+    {
+      "rule": "no_duplicate_calls",
+      "status": "failed",
+      "code": "DuplicateCall",
+      "message": "avoid duplicate invocations — repeated tool and arguments",
+      "event_id": "retry-1",
+      "expected": "distinct calls",
+      "actual": "[REDACTED]"
+    },
+    {
+      "rule": "unique_by",
+      "status": "failed",
+      "code": "DuplicateValue",
+      "message": "use distinct \"/order_id\" values for \"refund\" — repeated argument",
+      "event_id": "retry-1",
+      "expected": "distinct values",
+      "actual": "[REDACTED]"
+    },
+    {
+      "rule": "argument_from",
+      "status": "passed",
+      "code": "Passed",
+      "message": "\"refund\" args \"/order_id\" == preceding \"get_order\" args \"/order_id\"",
+      "event_id": null,
+      "expected": null,
+      "actual": null
+    },
+    {
+      "rule": "result_from",
+      "status": "failed",
+      "code": "PropagationMismatch",
+      "message": "\"refund\" args \"/customer_id\" == preceding \"get_order\" result \"/customer/id\" by \"/order_id\" and \"/order_id\" — target differs from prior source values",
+      "event_id": "pay",
+      "expected": "[REDACTED]",
+      "actual": "[REDACTED]"
+    },
+    {
+      "rule": "compare_argument",
+      "status": "failed",
+      "code": "ComparisonFailed",
+      "message": "\"refund\" args \"/payment/cents\" <= preceding \"get_order\" args \"/max_cents\" by \"/order_id\" and \"/order_id\" — integer comparison failed",
+      "event_id": "pay",
+      "expected": "[REDACTED]",
+      "actual": "[REDACTED]"
+    },
+    {
+      "rule": "compare_result",
+      "status": "failed",
+      "code": "ComparisonFailed",
+      "message": "\"refund\" args \"/payment/cents\" <= preceding \"get_order\" result \"/paid_cents\" by \"/order_id\" and \"/order_id\" — integer comparison failed",
+      "event_id": "pay",
+      "expected": "[REDACTED]",
+      "actual": "[REDACTED]"
+    },
+    {
+      "rule": "approved",
+      "status": "failed",
+      "code": "ApprovalMismatch",
+      "message": "require prior approval for every \"refund\" call — tool or arguments differ from the approval",
+      "event_id": "pay",
+      "expected": "prior approval matching ID, tool and arguments",
+      "actual": "tool or arguments differ from the approval"
+    },
+    {
+      "rule": "unique_by_fields",
+      "status": "failed",
+      "code": "DuplicateAction",
+      "message": "require distinct [\"/order_id\", \"/payment/currency\"] tuples for \"refund\" — action fields repeated",
+      "event_id": "retry-1",
+      "expected": "distinct tuples",
+      "actual": "[REDACTED]"
+    },
+    {
+      "rule": "no_loops",
+      "status": "failed",
+      "code": "LoopDetected",
+      "message": "avoid 3 consecutive copies of sequences up to 4 calls — repeated block of 1 calls",
+      "event_id": "retry-2",
+      "expected": "fewer than 3 repetitions",
+      "actual": {
+        "period": 1,
+        "repetitions": 3
+      }
+    }
+  ],
+  "summary": {
+    "passed": 6,
+    "failed": 16,
+    "insufficient_evidence": 0
+  }
+}

@@ -96,3 +96,43 @@ test("converts OTLP recordings and checks the resulting trace", () => {
   assert.equal(evaluate(trace, fixture("otlp/rules.yaml")).summary.passed, 3);
   assert.throws(() => fromOtlp(data, "bad"));
 });
+
+import { listRules, explain, schemaJson, validateConfig, validateRules } from "agentstepcheck";
+
+const catalog = listRules();
+assert.equal(catalog.length, 22);
+for (const rule of catalog) {
+  test("catalog and evaluator agree on " + rule.name, () => {
+    const doc = policy(rule.example);
+    assert.deepEqual(explain(rule.name), rule);
+    assert.equal(validateRules(doc).rules, 1);
+    const outcome = evaluate(empty, doc).outcomes[0];
+    assert.equal(outcome.rule, rule.name);
+    assert.ok(rule.diagnostic_codes.includes(outcome.code));
+  });
+}
+
+test("all six schemas are readable offline", () => {
+  for (const name of ["trace", "rules", "regression", "report", "comparison", "batch-report"]) {
+    assert.equal(JSON.parse(schemaJson(name)).type, "object");
+  }
+  assert.throws(() => schemaJson("invalid"));
+  assert.throws(() => explain("unknown"));
+});
+
+test("strict and bounded validation", () => {
+  const ambiguous = '{"version":"1.0","events":[{"type":"tool_call","tool":"a","id":"a","args":{"x":1,"x":2}}]}';
+  assert.equal(validate(ambiguous).calls, 1);
+  assert.throws(() => validate(ambiguous, {strict:true}), /duplicate/);
+  assert.throws(() => evaluate(good, rules, {max_rules: 21}));
+  assert.throws(() => compare(good, bad, undefined, {max_events: 2}));
+  assert.throws(() => validate(good, {unknown: true}));
+  assert.throws(() => validate(good, {max_input_bytes: 5}));
+  assert.equal(validateRules(rules, {max_rules: 22}).rules, 22);
+});
+
+test("independent policy validation rejects semantic errors", () => {
+  assert.throws(() => validateRules(policy({unique_by: {tool:"a",field:"bad"}})), /rule 1/);
+  assert.equal(validateConfig(fixture("regression.yaml")).valid, true);
+  assert.throws(() => validateConfig({version:"1.0",regression:{deny_new_tools:false,deny_new_failures:false}}));
+});

@@ -1,0 +1,18 @@
+{
+  "version": "1.0",
+  "events": [
+    {
+      "type": "tool_call",
+      "id": "1",
+      "tool": "search",
+      "args": {
+        "term": "weather"
+      },
+      "success": true
+    }
+  ],
+  "usage": {
+    "input_tokens": 40,
+    "output_tokens": 60
+  }
+}

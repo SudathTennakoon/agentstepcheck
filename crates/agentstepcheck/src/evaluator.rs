@@ -19,13 +19,10 @@ impl Trace {
         if rules.is_empty() {
             return Err(Error::EmptyRules);
         }
-        let outcomes = rules
-            .iter()
-            .map(|rule| {
-                rule.validate()?;
-                Ok(rule.run(self, redaction))
-            })
-            .collect::<Result<_, Error>>()?;
+        for rule in rules {
+            rule.validate()?;
+        }
+        let outcomes = rules.iter().map(|rule| rule.run(self, redaction)).collect();
         Ok(Report::new(self, outcomes))
     }
 

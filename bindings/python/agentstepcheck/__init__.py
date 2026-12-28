@@ -8,6 +8,32 @@ from . import _native
 Document = str | dict[str, Any]
 
 
+class Limits(TypedDict, total=False):
+    strict: bool
+    max_input_bytes: int
+    max_events: int
+    max_rules: int
+    max_depth: int
+
+
+class ValidConfig(TypedDict):
+    valid: Literal[True]
+    version: str
+
+
+class ValidRules(ValidConfig):
+    rules: int
+
+
+class RuleInfo(TypedDict):
+    name: str
+    description: str
+    parameters: dict[str, Any]
+    required: list[str]
+    example: dict[str, Any]
+    diagnostic_codes: list[str]
+
+
 class Metadata(TypedDict):
     version: str
     agent: str | None
@@ -77,24 +103,56 @@ def _encode(document: Document) -> str:
     return json.dumps(document, allow_nan=False, ensure_ascii=False)
 
 
-def validate(trace: Document) -> Metadata:
+def _settings(limits: Limits | None) -> str:
+    return json.dumps({} if limits is None else limits, allow_nan=False)
+
+
+def validate_rules(policy: Document, *, limits: Limits | None = None) -> ValidRules:
+    """Check policy structure and semantics without a trace."""
+    return json.loads(_native.validate_rules(_encode(policy), _settings(limits)))
+
+
+def validate_config(policy: Document, *, limits: Limits | None = None) -> ValidConfig:
+    """Check a regression policy without a baseline or candidate."""
+    return json.loads(_native.validate_config(_encode(policy), _settings(limits)))
+
+
+def list_rules() -> list[RuleInfo]:
+    """Return all built-in rules and their parameter schemas."""
+    return json.loads(_native.list_rules())
+
+
+def explain(name: str) -> RuleInfo:
+    """Describe one built-in rule."""
+    for rule in list_rules():
+        if rule["name"] == name:
+            return rule
+    raise ValueError("unknown rule")
+
+
+def schema(name: str) -> dict[str, Any]:
+    """Return a bundled JSON Schema."""
+    return json.loads(_native.schema(name))
+
+
+def validate(trace: Document, *, limits: Limits | None = None) -> Metadata:
     """Return recording metadata or raise ValueError for an invalid trace."""
-    return json.loads(_native.validate(_encode(trace)))
+    return json.loads(_native.validate(_encode(trace), _settings(limits)))
 
 
-def evaluate(trace: Document, policy: Document) -> Report:
+def evaluate(trace: Document, policy: Document, *, limits: Limits | None = None) -> Report:
     """Return a redacted report. Failed checks are ordinary outcomes."""
-    return json.loads(_native.evaluate(_encode(trace), _encode(policy), False))
+    return json.loads(_native.evaluate(_encode(trace), _encode(policy), False, _settings(limits)))
 
 
-def evaluate_junit(trace: Document, policy: Document) -> str:
+def evaluate_junit(trace: Document, policy: Document, *, limits: Limits | None = None) -> str:
     """Return the rule results as a JUnit XML document."""
-    return _native.evaluate(_encode(trace), _encode(policy), True)
+    return _native.evaluate(_encode(trace), _encode(policy), True, _settings(limits))
 
 
-def assert_matches(trace: Document, policy: Document) -> None:
+def assert_matches(trace: Document, policy: Document, *, limits: Limits | None = None) -> None:
     """Raise AssertionError on a violation or insufficient evidence."""
-    report = evaluate(trace, policy)
+    report = evaluate(trace, policy, limits=limits)
     if not report["passed"]:
         raise AssertionError(", ".join(
             f"{item['rule']} [{item['code']}]" for item in report["outcomes"]
@@ -102,21 +160,21 @@ def assert_matches(trace: Document, policy: Document) -> None:
         ))
 
 
-def _compare(baseline: Document, candidate: Document, policy: Document | None, junit: bool) -> str:
+def _compare(baseline: Document, candidate: Document, policy: Document | None, junit: bool, limits: Limits | None) -> str:
     return _native.compare(
-        _encode(baseline), _encode(candidate), junit,
+        _encode(baseline), _encode(candidate), junit, _settings(limits),
         None if policy is None else _encode(policy),
     )
 
 
-def compare(baseline: Document, candidate: Document, policy: Document | None = None) -> ComparisonReport:
+def compare(baseline: Document, candidate: Document, policy: Document | None = None, *, limits: Limits | None = None) -> ComparisonReport:
     """Compare two runs. The default guards against new tools and increased failures."""
-    return json.loads(_compare(baseline, candidate, policy, False))
+    return json.loads(_compare(baseline, candidate, policy, False, limits))
 
 
-def compare_junit(baseline: Document, candidate: Document, policy: Document | None = None) -> str:
+def compare_junit(baseline: Document, candidate: Document, policy: Document | None = None, *, limits: Limits | None = None) -> str:
     """Return regression results as a JUnit XML document."""
-    return _compare(baseline, candidate, policy, True)
+    return _compare(baseline, candidate, policy, True, limits)
 
 
 def from_otlp(export: Document, trace_id: str | None = None) -> dict[str, Any]:

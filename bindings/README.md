@@ -4,6 +4,22 @@
 
 Check recorded tool calls against 22 built-in rules and compare new runs with a baseline. AgentStepCheck runs the Rust evaluator locally through PyO3. Evaluation requires no model, API keys, network access or separate CLI.
 
+## 0.6.0 preview
+
+The commands under Install use the published 0.5.0 release. The following additions require the 0.6.0 checkout. See the [agent guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/ai-agents.md) for a complete workflow. Always preserve the original JSON string when checking for duplicate keys. Once an object has been constructed, the discarded keys cannot be recovered. Limits are per document. Existing calls keep their defaults.
+
+```python
+import agentstepcheck as asc
+policy = {"version": "1.0", "rules": [asc.explain("called")["example"]]}
+assert len(asc.list_rules()) == 22
+assert asc.validate_rules(policy)["rules"] == 1
+assert asc.schema("trace")["type"] == "object"
+result = asc.evaluate('{"version":"1.0","events":[]}', policy, limits={"strict": True})
+assert result["outcomes"][0]["code"] == "NotCalled"
+```
+
+Use `validate_config(policy)` for regression settings. Pass `limits=` to validation, evaluation, assertions or comparison with optional keys `strict`, `max_input_bytes`, `max_events`, `max_depth` and `max_rules`. See the [JavaScript guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/bindings/js/README.md) for equivalent APIs.
+
 ## Install
 
 Use CPython 3.10 or later. If pip cannot find a compatible wheel, building from source requires a current stable Rust toolchain and a native linker.

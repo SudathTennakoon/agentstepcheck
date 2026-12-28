@@ -1,0 +1,1015 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AgentStepCheck rules 1.0",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "1.0"
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "called": {
+                "type": "object",
+                "properties": {
+                  "tool": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  }
+                },
+                "required": [
+                  "tool"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "called"
+            ],
+            "additionalProperties": false,
+            "description": "Require at least one attempt.",
+            "examples": [
+              {
+                "called": {
+                  "tool": "read_file"
+                }
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "NotCalled"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "never_called": {
+                "type": "object",
+                "properties": {
+                  "tool": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  }
+                },
+                "required": [
+                  "tool"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "never_called"
+            ],
+            "additionalProperties": false,
+            "description": "Forbid every attempt, including failures.",
+            "examples": [
+              {
+                "never_called": {
+                  "tool": "publish"
+                }
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "ForbiddenCall"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "call_count": {
+                "type": "object",
+                "properties": {
+                  "tool": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "expected": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "x-maximum-decimal": "18446744073709551615"
+                  }
+                },
+                "required": [
+                  "tool",
+                  "expected"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "call_count"
+            ],
+            "additionalProperties": false,
+            "description": "Require exactly this many attempts for one tool.",
+            "examples": [
+              {
+                "call_count": {
+                  "tool": "read_file",
+                  "expected": 1
+                }
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "CallCount"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "max_calls": {
+                "type": "object",
+                "properties": {
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "x-maximum-decimal": "18446744073709551615"
+                  }
+                },
+                "required": [
+                  "limit"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "max_calls"
+            ],
+            "additionalProperties": false,
+            "description": "Allow at most this many tool attempts.",
+            "examples": [
+              {
+                "max_calls": {
+                  "limit": 50
+                }
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "CallCount"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "min_calls": {
+                "type": "object",
+                "properties": {
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "x-maximum-decimal": "18446744073709551615"
+                  }
+                },
+                "required": [
+                  "limit"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "min_calls"
+            ],
+            "additionalProperties": false,
+            "description": "Require at least this many tool attempts.",
+            "examples": [
+              {
+                "min_calls": {
+                  "limit": 1
+                }
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "CallCount"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "before": {
+                "type": "object",
+                "properties": {
+                  "first": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "second": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  }
+                },
+                "required": [
+                  "first",
+                  "second"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "before"
+            ],
+            "additionalProperties": false,
+            "description": "The first occurrence of first must precede the first occurrence of second. Use distinct tools.",
+            "examples": [
+              {
+                "before": {
+                  "first": "read_file",
+                  "second": "edit_file"
+                }
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "WrongOrder",
+              "MissingTool"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "after": {
+                "type": "object",
+                "properties": {
+                  "first": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "second": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  }
+                },
+                "required": [
+                  "first",
+                  "second"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "after"
+            ],
+            "additionalProperties": false,
+            "description": "The first occurrence of first must follow the first occurrence of second. Use distinct tools.",
+            "examples": [
+              {
+                "after": {
+                  "first": "run_tests",
+                  "second": "edit_file"
+                }
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "WrongOrder",
+              "MissingTool"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "argument": {
+                "type": "object",
+                "properties": {
+                  "tool": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "field": {
+                    "type": "string",
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  },
+                  "expected": {}
+                },
+                "required": [
+                  "tool",
+                  "field",
+                  "expected"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "argument"
+            ],
+            "additionalProperties": false,
+            "description": "Require the selected argument to equal the expected JSON value on every attempt.",
+            "examples": [
+              {
+                "argument": {
+                  "tool": "deploy",
+                  "field": "/target",
+                  "expected": "staging"
+                }
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "ArgumentMismatch",
+              "MissingArgument",
+              "MissingTool"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "success": {
+                "type": "object",
+                "properties": {
+                  "tool": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  }
+                },
+                "required": [
+                  "tool"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "success"
+            ],
+            "additionalProperties": false,
+            "description": "Require every matching call to have explicitly succeeded.",
+            "examples": [
+              {
+                "success": {
+                  "tool": "run_tests"
+                }
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "CallFailed",
+              "MissingOutcome",
+              "MissingTool"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "no_failed_calls": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "no_failed_calls"
+            ],
+            "additionalProperties": false,
+            "description": "Require explicit success for all calls. An empty trace passes.",
+            "examples": [
+              {
+                "no_failed_calls": {}
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "CallFailed",
+              "MissingOutcome"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "max_tokens": {
+                "type": "object",
+                "properties": {
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "x-maximum-decimal": "18446744073709551615"
+                  }
+                },
+                "required": [
+                  "limit"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "max_tokens"
+            ],
+            "additionalProperties": false,
+            "description": "Limit the sum of input and output tokens. Both counters are required.",
+            "examples": [
+              {
+                "max_tokens": {
+                  "limit": 5000
+                }
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "BudgetExceeded",
+              "MissingUsage"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "max_cost_micros": {
+                "type": "object",
+                "properties": {
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "x-maximum-decimal": "18446744073709551615"
+                  }
+                },
+                "required": [
+                  "limit"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "max_cost_micros"
+            ],
+            "additionalProperties": false,
+            "description": "Limit total cost in millionths of a currency unit.",
+            "examples": [
+              {
+                "max_cost_micros": {
+                  "limit": 20000
+                }
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "BudgetExceeded",
+              "MissingUsage"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "max_duration_ms": {
+                "type": "object",
+                "properties": {
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "x-maximum-decimal": "18446744073709551615"
+                  }
+                },
+                "required": [
+                  "limit"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "max_duration_ms"
+            ],
+            "additionalProperties": false,
+            "description": "Limit total recorded elapsed milliseconds.",
+            "examples": [
+              {
+                "max_duration_ms": {
+                  "limit": 1500
+                }
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "BudgetExceeded",
+              "MissingUsage"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "no_duplicate_calls": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "no_duplicate_calls"
+            ],
+            "additionalProperties": false,
+            "description": "Reject any repeat of the same tool and complete argument object.",
+            "examples": [
+              {
+                "no_duplicate_calls": {}
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "DuplicateCall"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "unique_by": {
+                "type": "object",
+                "properties": {
+                  "tool": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "field": {
+                    "type": "string",
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  }
+                },
+                "required": [
+                  "tool",
+                  "field"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "unique_by"
+            ],
+            "additionalProperties": false,
+            "description": "Require distinct values at the selected pointer across all matching attempts.",
+            "examples": [
+              {
+                "unique_by": {
+                  "tool": "pay",
+                  "field": "/id"
+                }
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "DuplicateValue",
+              "MissingTool",
+              "MissingArgument"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "argument_from": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "source_field": {
+                    "type": "string",
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  },
+                  "target": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "target_field": {
+                    "type": "string",
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  },
+                  "source_key": {
+                    "type": "string",
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  },
+                  "target_key": {
+                    "type": "string",
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  }
+                },
+                "required": [
+                  "source",
+                  "source_field",
+                  "target",
+                  "target_field"
+                ],
+                "additionalProperties": false,
+                "dependentRequired": {
+                  "source_key": [
+                    "target_key"
+                  ],
+                  "target_key": [
+                    "source_key"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "argument_from"
+            ],
+            "additionalProperties": false,
+            "description": "Match each target argument against any earlier source argument. Use distinct tools. With paired keys, use the latest eligible matching source.",
+            "examples": [
+              {
+                "argument_from": {
+                  "source": "lookup",
+                  "source_field": "/total",
+                  "target": "pay",
+                  "target_field": "/amount",
+                  "source_key": "/id",
+                  "target_key": "/order_id"
+                }
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "MissingTool",
+              "MissingArgument",
+              "NoMatchingSource",
+              "PropagationMismatch"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "result_from": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "source_field": {
+                    "type": "string",
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  },
+                  "target": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "target_field": {
+                    "type": "string",
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  },
+                  "source_key": {
+                    "type": "string",
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  },
+                  "target_key": {
+                    "type": "string",
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  }
+                },
+                "required": [
+                  "source",
+                  "source_field",
+                  "target",
+                  "target_field"
+                ],
+                "additionalProperties": false,
+                "dependentRequired": {
+                  "source_key": [
+                    "target_key"
+                  ],
+                  "target_key": [
+                    "source_key"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "result_from"
+            ],
+            "additionalProperties": false,
+            "description": "Match each target argument against any earlier source result from an explicitly successful call. Use distinct tools. With paired keys, use the latest eligible matching source.",
+            "examples": [
+              {
+                "result_from": {
+                  "source": "lookup",
+                  "source_field": "/total",
+                  "target": "pay",
+                  "target_field": "/amount",
+                  "source_key": "/id",
+                  "target_key": "/order_id"
+                }
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "MissingTool",
+              "MissingArgument",
+              "NoMatchingSource",
+              "MissingOutcome",
+              "MissingResult",
+              "PropagationMismatch"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "compare_argument": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "source_field": {
+                    "type": "string",
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  },
+                  "target": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "target_field": {
+                    "type": "string",
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  },
+                  "source_key": {
+                    "type": "string",
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  },
+                  "target_key": {
+                    "type": "string",
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  },
+                  "op": {
+                    "enum": [
+                      "eq",
+                      "ne",
+                      "lt",
+                      "le",
+                      "gt",
+                      "ge",
+                      "==",
+                      "!=",
+                      "<",
+                      "<=",
+                      ">",
+                      ">="
+                    ]
+                  }
+                },
+                "required": [
+                  "source",
+                  "source_field",
+                  "target",
+                  "target_field",
+                  "source_key",
+                  "target_key",
+                  "op"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "compare_argument"
+            ],
+            "additionalProperties": false,
+            "description": "Compare each integer target to the latest keyed source (target op source) argument. Use distinct tools.",
+            "examples": [
+              {
+                "compare_argument": {
+                  "source": "lookup",
+                  "source_field": "/total",
+                  "target": "pay",
+                  "target_field": "/amount",
+                  "source_key": "/id",
+                  "target_key": "/order_id",
+                  "op": "le"
+                }
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "MissingTool",
+              "MissingArgument",
+              "NoMatchingSource",
+              "ComparisonFailed",
+              "NonInteger"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "compare_result": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "source_field": {
+                    "type": "string",
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  },
+                  "target": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "target_field": {
+                    "type": "string",
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  },
+                  "source_key": {
+                    "type": "string",
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  },
+                  "target_key": {
+                    "type": "string",
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  },
+                  "op": {
+                    "enum": [
+                      "eq",
+                      "ne",
+                      "lt",
+                      "le",
+                      "gt",
+                      "ge",
+                      "==",
+                      "!=",
+                      "<",
+                      "<=",
+                      ">",
+                      ">="
+                    ]
+                  }
+                },
+                "required": [
+                  "source",
+                  "source_field",
+                  "target",
+                  "target_field",
+                  "source_key",
+                  "target_key",
+                  "op"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "compare_result"
+            ],
+            "additionalProperties": false,
+            "description": "Compare each integer target to the latest keyed source (target op source) result from an explicitly successful call. Use distinct tools.",
+            "examples": [
+              {
+                "compare_result": {
+                  "source": "lookup",
+                  "source_field": "/total",
+                  "target": "pay",
+                  "target_field": "/amount",
+                  "source_key": "/id",
+                  "target_key": "/order_id",
+                  "op": "le"
+                }
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "MissingTool",
+              "MissingArgument",
+              "NoMatchingSource",
+              "MissingOutcome",
+              "MissingResult",
+              "ComparisonFailed",
+              "NonInteger"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "approved": {
+                "type": "object",
+                "properties": {
+                  "tool": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  }
+                },
+                "required": [
+                  "tool"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "approved"
+            ],
+            "additionalProperties": false,
+            "description": "Require the latest prior decision for each call ID to approve the exact tool and arguments.",
+            "examples": [
+              {
+                "approved": {
+                  "tool": "deploy"
+                }
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "ApprovalRequired",
+              "ApprovalDenied",
+              "ApprovalMismatch",
+              "MissingTool"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "unique_by_fields": {
+                "type": "object",
+                "properties": {
+                  "tool": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "fields": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "tool",
+                  "fields"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "unique_by_fields"
+            ],
+            "additionalProperties": false,
+            "description": "Require distinct tuples of selected arguments.",
+            "examples": [
+              {
+                "unique_by_fields": {
+                  "tool": "pay",
+                  "fields": [
+                    "/id",
+                    "/currency"
+                  ]
+                }
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "DuplicateAction",
+              "MissingTool",
+              "MissingArgument"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "no_loops": {
+                "type": "object",
+                "properties": {
+                  "repetitions": {
+                    "type": "integer",
+                    "minimum": 2
+                  },
+                  "max_period": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "repetitions",
+                  "max_period"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "no_loops"
+            ],
+            "additionalProperties": false,
+            "description": "Reject contiguous repetitions of identical tool and argument blocks up to the configured period.",
+            "examples": [
+              {
+                "no_loops": {
+                  "repetitions": 3,
+                  "max_period": 4
+                }
+              }
+            ],
+            "x-diagnostic-codes": [
+              "Passed",
+              "LoopDetected"
+            ]
+          }
+        ]
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "version",
+    "rules"
+  ],
+  "additionalProperties": false
+}

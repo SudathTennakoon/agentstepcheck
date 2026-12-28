@@ -25,6 +25,7 @@
 
 mod actions;
 mod assertions;
+pub mod catalog;
 mod compare;
 mod custom;
 mod error;
@@ -32,6 +33,7 @@ mod evaluator;
 mod event;
 mod flow;
 mod junit;
+mod limits;
 #[cfg(feature = "otlp")]
 mod otlp;
 pub mod policy;
@@ -47,6 +49,7 @@ pub use error::Error;
 pub use event::{Approval, Decision, Event, ToolCall};
 pub use flow::{Comparison, Flow};
 pub use junit::JUnitSuite;
+pub use limits::Limits;
 #[cfg(feature = "otlp")]
 pub use otlp::OtlpError;
 pub use report::{Code, Outcome, Redaction, Report, Status, Summary};

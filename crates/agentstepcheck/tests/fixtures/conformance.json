@@ -1,0 +1,1945 @@
+{
+  "called": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "called": {
+            "tool": "read_file"
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": false
+            }
+          ]
+        }
+      },
+      {
+        "code": "NotCalled",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": []
+        }
+      }
+    ]
+  },
+  "never_called": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "never_called": {
+            "tool": "publish"
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": []
+        }
+      },
+      {
+        "code": "ForbiddenCall",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "publish",
+              "args": {}
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "call_count": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "call_count": {
+            "tool": "read_file",
+            "expected": 1
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true
+            }
+          ]
+        }
+      },
+      {
+        "code": "CallCount",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true
+            }
+          ]
+        }
+      },
+      {
+        "code": "CallCount",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": []
+        }
+      }
+    ]
+  },
+  "max_calls": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "max_calls": {
+            "limit": 1
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true
+            }
+          ]
+        }
+      },
+      {
+        "code": "CallCount",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": false
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "min_calls": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "min_calls": {
+            "limit": 1
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": false
+            }
+          ]
+        }
+      },
+      {
+        "code": "CallCount",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": []
+        }
+      }
+    ]
+  },
+  "before": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "before": {
+            "first": "read_file",
+            "second": "edit_file"
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "edit_file",
+              "args": {}
+            }
+          ]
+        }
+      },
+      {
+        "code": "WrongOrder",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "edit_file",
+              "args": {}
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingTool",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "after": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "after": {
+            "first": "run_tests",
+            "second": "edit_file"
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "edit_file",
+              "args": {}
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "run_tests",
+              "args": {}
+            }
+          ]
+        }
+      },
+      {
+        "code": "WrongOrder",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "run_tests",
+              "args": {}
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "edit_file",
+              "args": {}
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingTool",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": []
+        }
+      }
+    ]
+  },
+  "argument": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "argument": {
+            "tool": "deploy",
+            "field": "/target",
+            "expected": "staging"
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "deploy",
+              "args": {
+                "target": "staging"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "ArgumentMismatch",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "deploy",
+              "args": {
+                "target": "prod"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingArgument",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "deploy",
+              "args": {}
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingTool",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": []
+        }
+      }
+    ]
+  },
+  "success": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "success": {
+            "tool": "read_file"
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true
+            }
+          ]
+        }
+      },
+      {
+        "code": "CallFailed",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": false
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingOutcome",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {}
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingTool",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": []
+        }
+      }
+    ]
+  },
+  "no_failed_calls": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "no_failed_calls": {}
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true
+            }
+          ]
+        }
+      },
+      {
+        "code": "CallFailed",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {}
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": false
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingOutcome",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {}
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "max_tokens": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "max_tokens": {
+            "limit": 5000
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [],
+          "usage": {
+            "input_tokens": 5000,
+            "output_tokens": 0
+          }
+        }
+      },
+      {
+        "code": "BudgetExceeded",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [],
+          "usage": {
+            "input_tokens": 5001,
+            "output_tokens": 0
+          }
+        }
+      },
+      {
+        "code": "MissingUsage",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": []
+        }
+      }
+    ]
+  },
+  "max_cost_micros": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "max_cost_micros": {
+            "limit": 20000
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [],
+          "usage": {
+            "cost_micros": 20000,
+            "output_tokens": 0
+          }
+        }
+      },
+      {
+        "code": "BudgetExceeded",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [],
+          "usage": {
+            "cost_micros": 20001,
+            "output_tokens": 0
+          }
+        }
+      },
+      {
+        "code": "MissingUsage",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": []
+        }
+      }
+    ]
+  },
+  "max_duration_ms": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "max_duration_ms": {
+            "limit": 1500
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [],
+          "usage": {
+            "duration_ms": 1500,
+            "output_tokens": 0
+          }
+        }
+      },
+      {
+        "code": "BudgetExceeded",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [],
+          "usage": {
+            "duration_ms": 1501,
+            "output_tokens": 0
+          }
+        }
+      },
+      {
+        "code": "MissingUsage",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": []
+        }
+      }
+    ]
+  },
+  "no_duplicate_calls": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "no_duplicate_calls": {}
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "edit_file",
+              "args": {}
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true
+            }
+          ]
+        }
+      },
+      {
+        "code": "DuplicateCall",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "edit_file",
+              "args": {}
+            },
+            {
+              "id": "3",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": false
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "unique_by": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "unique_by": {
+            "tool": "pay",
+            "field": "/id"
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 1,
+                "currency": "USD"
+              }
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 2,
+                "order_id": 2,
+                "amount": 1,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "DuplicateValue",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 1,
+                "currency": "USD"
+              }
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 2,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingArgument",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {}
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "argument_from": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "argument_from": {
+            "source": "lookup",
+            "source_field": "/total",
+            "target": "pay",
+            "target_field": "/amount",
+            "source_key": "/id",
+            "target_key": "/order_id"
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": 1,
+                "total": 8
+              },
+              "success": true,
+              "result": {
+                "total": 8
+              }
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 8,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "PropagationMismatch",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": 1,
+                "total": 8
+              },
+              "success": true,
+              "result": {
+                "total": 8
+              }
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 9,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "NoMatchingSource",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 7,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingArgument",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": 1,
+                "total": 8
+              },
+              "success": true,
+              "result": {
+                "total": 8
+              }
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": null,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "result_from": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "result_from": {
+            "source": "lookup",
+            "source_field": "/total",
+            "target": "pay",
+            "target_field": "/amount",
+            "source_key": "/id",
+            "target_key": "/order_id"
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": 1,
+                "total": 8
+              },
+              "success": true,
+              "result": {
+                "total": 8
+              }
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 8,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "PropagationMismatch",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": 1,
+                "total": 8
+              },
+              "success": true,
+              "result": {
+                "total": 8
+              }
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 9,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "NoMatchingSource",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 7,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingArgument",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": 1,
+                "total": 8
+              },
+              "success": true,
+              "result": {
+                "total": 8
+              }
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": null,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingResult",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": 1,
+                "total": 8
+              },
+              "success": true,
+              "result": {}
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 7,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingOutcome",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": 1,
+                "total": 8
+              },
+              "result": {
+                "total": 8
+              }
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 7,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "compare_argument": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "compare_argument": {
+            "source": "lookup",
+            "source_field": "/total",
+            "target": "pay",
+            "target_field": "/amount",
+            "source_key": "/id",
+            "target_key": "/order_id",
+            "op": "le"
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": 1,
+                "total": 8
+              },
+              "success": true,
+              "result": {
+                "total": 8
+              }
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 8,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "ComparisonFailed",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": 1,
+                "total": 8
+              },
+              "success": true,
+              "result": {
+                "total": 8
+              }
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 9,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "NoMatchingSource",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 7,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingArgument",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": 1,
+                "total": 8
+              },
+              "success": true,
+              "result": {
+                "total": 8
+              }
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": null,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "NonInteger",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": 1,
+                "total": 8
+              },
+              "success": true,
+              "result": {
+                "total": 8
+              }
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": "8",
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "compare_result": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "compare_result": {
+            "source": "lookup",
+            "source_field": "/total",
+            "target": "pay",
+            "target_field": "/amount",
+            "source_key": "/id",
+            "target_key": "/order_id",
+            "op": "le"
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": 1,
+                "total": 8
+              },
+              "success": true,
+              "result": {
+                "total": 8
+              }
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 8,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "ComparisonFailed",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": 1,
+                "total": 8
+              },
+              "success": true,
+              "result": {
+                "total": 8
+              }
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 9,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "NoMatchingSource",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 7,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingArgument",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": 1,
+                "total": 8
+              },
+              "success": true,
+              "result": {
+                "total": 8
+              }
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": null,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingResult",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": 1,
+                "total": 8
+              },
+              "success": true,
+              "result": {}
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 7,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingOutcome",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": 1,
+                "total": 8
+              },
+              "result": {
+                "total": 8
+              }
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 7,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "NonInteger",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": 1,
+                "total": 8
+              },
+              "success": true,
+              "result": {
+                "total": 8
+              }
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": "8",
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "approved": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "approved": {
+            "tool": "deploy"
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "approval",
+              "call_id": "2",
+              "tool": "deploy",
+              "args": {
+                "target": "staging"
+              },
+              "decision": "approved"
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "deploy",
+              "args": {
+                "target": "staging"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "ApprovalDenied",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "approval",
+              "call_id": "2",
+              "tool": "deploy",
+              "args": {
+                "target": "staging"
+              },
+              "decision": "denied"
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "deploy",
+              "args": {
+                "target": "staging"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "ApprovalRequired",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "deploy",
+              "args": {
+                "target": "staging"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "ApprovalMismatch",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "approval",
+              "call_id": "2",
+              "tool": "deploy",
+              "args": {
+                "target": "staging"
+              },
+              "decision": "approved"
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "deploy",
+              "args": {}
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingTool",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": []
+        }
+      }
+    ]
+  },
+  "unique_by_fields": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "unique_by_fields": {
+            "tool": "pay",
+            "fields": [
+              "/id",
+              "/currency"
+            ]
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 1,
+                "currency": "USD"
+              }
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 2,
+                "currency": "EUR"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "DuplicateAction",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 1,
+                "currency": "USD"
+              }
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": 1,
+                "order_id": 1,
+                "amount": 2,
+                "currency": "USD"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingArgument",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {}
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "no_loops": {
+    "policy": {
+      "version": "1.0",
+      "rules": [
+        {
+          "no_loops": {
+            "repetitions": 3,
+            "max_period": 4
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true
+            }
+          ]
+        }
+      },
+      {
+        "code": "LoopDetected",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true
+            },
+            {
+              "id": "3",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true
+            }
+          ]
+        }
+      },
+      {
+        "code": "LoopDetected",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "id": "1",
+              "type": "tool_call",
+              "tool": "edit_file",
+              "args": {}
+            },
+            {
+              "id": "2",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true
+            },
+            {
+              "id": "3",
+              "type": "tool_call",
+              "tool": "edit_file",
+              "args": {}
+            },
+            {
+              "id": "4",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true
+            },
+            {
+              "id": "5",
+              "type": "tool_call",
+              "tool": "edit_file",
+              "args": {}
+            },
+            {
+              "id": "6",
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -688,3 +688,205 @@ fn default_cli_omits_rig_command() {
     );
     dir.run(&["import-rig", "in", "-o", "out"], 2);
 }
+
+#[test]
+fn validate_rules_without_trace() {
+    let dir = Sandbox::new();
+    dir.put("rules", RULES);
+    let output = dir.run(
+        &[
+            "validate-rules",
+            "rules",
+            "--format",
+            "json",
+            "--max-rules",
+            "22",
+        ],
+        0,
+    );
+    assert_eq!(
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()["rules"],
+        22
+    );
+    dir.run(&["validate-rules", "rules", "--max-rules", "21"], 2);
+    dir.run(&["validate-rules", "rules", "--max-depth", "1"], 2);
+}
+#[test]
+fn semantic_validation_includes_position() {
+    let dir = Sandbox::new();
+    for spec in [
+        "unique_by: {tool: x, field: bad}",
+        "before: {first: a, second: a}",
+        "no_loops: {repetitions: 1, max_period: 2}",
+        "called: {tool: '  '}",
+    ] {
+        dir.put(
+            "rules",
+            &format!("version: '1.0'\nrules:\n - no_failed_calls: {{}}\n - {spec}"),
+        );
+        let output = dir.run(&["validate-rules", "rules"], 2);
+        assert!(String::from_utf8_lossy(&output.stderr).contains("rule 2"));
+    }
+}
+#[test]
+fn validate_regression_without_traces() {
+    let dir = Sandbox::new();
+    dir.put("config", include_str!("../examples/regression.yaml"));
+    dir.run(&["validate-config", "config", "--format", "json"], 0);
+    dir.put(
+        "config",
+        "version: '1.0'\nregression: {deny_new_tools: false, deny_new_failures: false}",
+    );
+    dir.run(&["validate-config", "config"], 2);
+}
+#[test]
+fn limited_validation() {
+    let dir = Sandbox::new();
+    dir.put("trace", PASS);
+    for (option, n) in [
+        ("--max-events", "2"),
+        ("--max-depth", "1"),
+        ("--max-input-bytes", "8"),
+    ] {
+        dir.run(&["validate", "trace", option, n], 2);
+    }
+    dir.run(&["validate", "trace", "--max-events", "3", "--strict"], 0);
+}
+#[test]
+fn strict_applies_to_both_comparison_inputs() {
+    let dir = Sandbox::new();
+    dir.put("good", EMPTY);
+    dir.put("bad",r#"{"version":"1.0","events":[{"type":"tool_call","id":"a","tool":"a","args":{"x":1,"x":2}}]}"#);
+    dir.run(&["validate", "bad"], 0);
+    dir.run(&["compare", "good", "bad", "--strict"], 2);
+    dir.run(&["compare", "bad", "good", "--strict"], 2);
+}
+
+#[test]
+fn discovery_works_offline() {
+    let dir = Sandbox::new();
+    let list = dir.run(&["rules", "--format", "json"], 0);
+    let list: Value = serde_json::from_slice(&list.stdout).unwrap();
+    assert_eq!(list.as_array().unwrap().len(), 22);
+    let entry = dir.run(&["explain", "called", "--format", "json"], 0);
+    assert_eq!(
+        list[0],
+        serde_json::from_slice::<Value>(&entry.stdout).unwrap()
+    );
+    dir.run(&["schema", "trace"], 0);
+    dir.run(&["schema", "other"], 2);
+    dir.run(&["explain", "other"], 2);
+}
+#[test]
+fn structured_policy_error_on_stderr() {
+    let dir = Sandbox::new();
+    dir.put("bad", "version: '1.0'\nrules: [{called: {tool: ' '}}]");
+    let output = dir.run(&["validate-rules", "bad", "--error-format", "json"], 2);
+    assert!(output.stdout.is_empty());
+    let value: Value = serde_json::from_slice(&output.stderr).unwrap();
+    assert_eq!(value["error"]["rule_index"], 1);
+    assert_eq!(value["error"]["code"], "InvalidPolicy");
+}
+
+#[test]
+fn json_lines_keeps_sorted_files_and_invalid_precedence() {
+    let dir = Sandbox::new();
+    dir.put("rules.yaml", RULES);
+    dir.put("a.json", FAIL);
+    dir.put("b.json", "bad");
+    dir.put("c.json", PASS);
+    let output = dir.run(&["check", ".", "--format", "jsonl"], 2);
+    let lines: Vec<Value> = String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(lines.len(), 4);
+    assert_eq!(lines[0]["passed"], false);
+    assert!(lines[1]["error"].is_string());
+    assert_eq!(lines[2]["passed"], true);
+    assert_eq!(lines[3]["checked"], 2);
+    assert_eq!(lines[3]["invalid"], 1);
+    assert_eq!(lines[3]["summary"]["failed"], 16);
+}
+#[test]
+fn fail_fast_reports_only_processed_files() {
+    let dir = Sandbox::new();
+    dir.put("rules.yaml", RULES);
+    dir.put("a.json", FAIL);
+    dir.put("b.json", "bad");
+    let output = dir.run(
+        &[
+            "check",
+            ".",
+            "--format",
+            "json",
+            "--fail-fast",
+            "--summary-only",
+        ],
+        1,
+    );
+    let result: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["checked"], 1);
+    assert_eq!(result["invalid"], 0);
+    assert!(result.get("reports").is_none());
+}
+#[test]
+fn quiet_preserves_exit_codes() {
+    let dir = Sandbox::new();
+    dir.put("rules.yaml", RULES);
+    dir.put("a.json", FAIL);
+    for input in ["a.json", "."] {
+        assert!(dir.run(&["check", input, "--quiet"], 1).stdout.is_empty());
+    }
+    assert!(
+        dir.run(&["compare", "a.json", "a.json", "--quiet"], 0)
+            .stdout
+            .is_empty()
+    );
+}
+#[test]
+fn output_is_exclusive_and_not_an_extra_input() {
+    let dir = Sandbox::new();
+    dir.put("rules.yaml", RULES);
+    dir.put("a.json", PASS);
+    let output = dir.run(&["check", ".", "--format", "json", "-o", "out.json"], 0);
+    assert!(output.stdout.is_empty());
+    let saved = fs::read(dir.0.join("out.json")).unwrap();
+    let result: Value = serde_json::from_slice(&saved).unwrap();
+    assert_eq!(result["reports"].as_array().unwrap().len(), 1);
+    dir.run(&["compare", "a.json", "a.json", "-o", "out.json"], 2);
+    assert_eq!(fs::read(dir.0.join("out.json")).unwrap(), saved);
+}
+#[test]
+fn recursive_is_explicit() {
+    let dir = Sandbox::new();
+    dir.put("rules.yaml", RULES);
+    dir.put("a.json", PASS);
+    fs::create_dir(dir.0.join("nested")).unwrap();
+    dir.put("nested/b.json", FAIL);
+    dir.run(&["check", "."], 0);
+    dir.run(&["check", ".", "--recursive"], 1);
+}
+#[test]
+fn summary_junit_is_rejected() {
+    let dir = Sandbox::new();
+    dir.put("rules.yaml", RULES);
+    dir.put("a.json", PASS);
+    dir.run(
+        &["check", "a.json", "--format", "junit", "--summary-only"],
+        2,
+    );
+}
+#[test]
+fn invalid_identifiers_and_versions_never_echo() {
+    let dir = Sandbox::new();
+    dir.put("rules.yaml", RULES);
+    dir.put("v.json", r#"{"version":"secret","events":[]}"#);
+    dir.put("d.json",r#"{"version":"1.0","events":[{"type":"tool_call","id":"secret","tool":"a","args":{}},{"type":"tool_call","id":"secret","tool":"b","args":{}}]}"#);
+    for format in ["text", "json", "jsonl", "junit"] {
+        let output = dir.run(&["check", ".", "--format", format], 2);
+        assert!(!String::from_utf8_lossy(&output.stdout).contains("secret"));
+    }
+    let error = dir.run(&["validate", "v.json", "--error-format", "json"], 2);
+    assert!(!String::from_utf8_lossy(&error.stderr).contains("secret"));
+}

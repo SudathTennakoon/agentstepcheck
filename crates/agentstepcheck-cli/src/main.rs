@@ -8,7 +8,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use agentstepcheck::{JUnitSuite, Redaction, Report, Rule, Summary, Trace};
+use agentstepcheck::{JUnitSuite, Limits, Redaction, Report, Rule, Summary, Trace};
 use clap::{Parser, Subcommand, ValueEnum};
 use serde::Serialize;
 use thiserror::Error;
@@ -21,12 +21,72 @@ use thiserror::Error;
     after_help = "Exit codes: 0 passed, 1 violation or insufficient evidence, 2 invalid input or execution error."
 )]
 struct Cli {
+    /// How to write execution errors to stderr after parsing arguments.
+    #[arg(long,global=true,value_enum,default_value_t=ValidationFormat::Text)]
+    error_format: ValidationFormat,
+    #[command(flatten)]
+    input_options: InputOptions,
     #[command(subcommand)]
     command: Command,
 }
 
+#[derive(clap::Args, Default)]
+struct InputOptions {
+    /// Reject duplicate object keys in JSON input.
+    #[arg(long, global = true)]
+    strict: bool,
+    /// Maximum UTF-8 bytes per input document.
+    #[arg(long, global = true)]
+    max_input_bytes: Option<usize>,
+    /// Maximum events per native trace.
+    #[arg(long, global = true)]
+    max_events: Option<usize>,
+    /// Maximum rules in a policy.
+    #[arg(long, global = true)]
+    max_rules: Option<usize>,
+    /// Maximum nested containers per document.
+    #[arg(long, global = true)]
+    max_depth: Option<usize>,
+}
+impl From<InputOptions> for Limits {
+    fn from(o: InputOptions) -> Self {
+        Self {
+            strict: o.strict,
+            max_input_bytes: o.max_input_bytes,
+            max_events: o.max_events,
+            max_rules: o.max_rules,
+            max_depth: o.max_depth,
+        }
+    }
+}
+
 #[derive(Subcommand)]
 enum Command {
+    /// List built-in rules and their parameter schemas.
+    Rules {
+        #[arg(long, value_enum, default_value_t = ValidationFormat::Text)]
+        format: ValidationFormat,
+    },
+    /// Describe a built-in rule, with an example and diagnostic codes.
+    Explain {
+        rule: String,
+        #[arg(long, value_enum, default_value_t = ValidationFormat::Text)]
+        format: ValidationFormat,
+    },
+    /// Print a bundled JSON Schema (trace, rules, regression, report, comparison or batch-report).
+    Schema { name: String },
+    /// Validate a YAML rules policy without a recording.
+    ValidateRules {
+        input: PathBuf,
+        #[arg(long, value_enum, default_value_t = ValidationFormat::Text)]
+        format: ValidationFormat,
+    },
+    /// Validate a regression policy without a recording.
+    ValidateConfig {
+        input: PathBuf,
+        #[arg(long, value_enum, default_value_t = ValidationFormat::Text)]
+        format: ValidationFormat,
+    },
     /// Convert one Rig effect record array to a new schema 1.0 trace file.
     #[cfg(feature = "rig")]
     ImportRig {
@@ -54,9 +114,14 @@ enum Command {
         /// Versioned YAML rule file.
         #[arg(long, short, default_value = "rules.yaml")]
         rules: PathBuf,
-        /// Output format for people or automation.
-        #[arg(long, value_enum, default_value_t = Format::Text)]
-        format: Format,
+        #[command(flatten)]
+        report: ReportOptions,
+        /// Visit nested directories without following directory symlinks.
+        #[arg(long)]
+        recursive: bool,
+        /// Stop after the first invalid or unsuccessful file.
+        #[arg(long)]
+        fail_fast: bool,
         /// Include sensitive argument values in diagnostics. Use only with trusted output.
         #[arg(long)]
         show_arguments: bool,
@@ -71,9 +136,8 @@ enum Command {
         /// Versioned YAML regression policy.
         #[arg(short, long)]
         config: Option<PathBuf>,
-        /// Output format for people or automation.
-        #[arg(long, value_enum, default_value_t = Format::Text)]
-        format: Format,
+        #[command(flatten)]
+        report: ReportOptions,
     },
     /// Validate the schema and event IDs of one JSON trace.
     Validate {
@@ -90,6 +154,7 @@ enum Format {
     Text,
     Json,
     Junit,
+    Jsonl,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -100,6 +165,12 @@ enum ValidationFormat {
 
 #[derive(Debug, Error)]
 enum Error {
+    #[error("--summary-only cannot be combined with JUnit")]
+    Options,
+    #[error("unknown rule, run agentstepcheck rules")]
+    UnknownRule,
+    #[error("unknown schema, see agentstepcheck schema --help")]
+    UnknownSchema,
     #[error("{path}: {source}")]
     File { path: PathBuf, source: io::Error },
     #[error("{path}: {source}")]
@@ -121,6 +192,33 @@ enum Error {
     Json(#[from] serde_json::Error),
 }
 
+impl Error {
+    fn diagnostic(&self) -> serde_json::Value {
+        let (category, code) = match self {
+            Self::Options => ("configuration", "InvalidOptions"),
+            Self::Config { .. } => ("configuration", "InvalidPolicy"),
+            Self::UnknownRule => ("configuration", "UnknownRule"),
+            Self::UnknownSchema => ("configuration", "UnknownSchema"),
+            Self::Trace { .. } => ("input", "InvalidTrace"),
+            Self::Empty(_) => ("input", "EmptyDirectory"),
+            Self::Input(_) => ("input", "InvalidPath"),
+            Self::File { .. } => ("io", "FileError"),
+            Self::Evaluation(agentstepcheck::Error::LimitExceeded(_)) => ("input", "LimitExceeded"),
+            Self::Evaluation(_) => ("configuration", "InvalidEvaluation"),
+            Self::Output(_) | Self::Json(_) => ("io", "OutputError"),
+        };
+        let mut value = serde_json::json!({"error":{"category":category,"code":code,"message":self.to_string()}});
+        if let Self::Config {
+            source: config::ConfigError::Rule { index, .. },
+            ..
+        } = self
+        {
+            value["error"]["rule_index"] = (*index).into();
+        }
+        value
+    }
+}
+
 fn file_error(path: &Path) -> impl FnOnce(io::Error) -> Error + '_ {
     |source| Error::File {
         path: path.to_owned(),
@@ -128,17 +226,10 @@ fn file_error(path: &Path) -> impl FnOnce(io::Error) -> Error + '_ {
     }
 }
 
-fn read_trace(path: &Path) -> Result<Trace, Error> {
-    Trace::from_file(path).map_err(|error| {
+fn read_trace(path: &Path, limits: Limits) -> Result<Trace, Error> {
+    Trace::from_file_with(path, limits).map_err(|error| {
         // Serde type errors can echo user data. Report the position without the raw input.
-        let message = match error {
-            agentstepcheck::Error::Json(e) => format!(
-                "invalid trace JSON or schema at line {}, column {}",
-                e.line(),
-                e.column()
-            ),
-            other => other.to_string(),
-        };
+        let message = error.diagnostic();
         Error::Trace {
             path: path.to_owned(),
             message,
@@ -146,17 +237,26 @@ fn read_trace(path: &Path) -> Result<Trace, Error> {
     })
 }
 
-fn trace_files(folder: &Path) -> Result<Vec<PathBuf>, Error> {
+fn trace_files(folder: &Path, recursive: bool) -> Result<Vec<PathBuf>, Error> {
     let mut files = Vec::new();
-    for entry in fs::read_dir(folder).map_err(file_error(folder))? {
-        let entry = entry.map_err(file_error(folder))?;
-        let path = entry.path();
-        if path
-            .extension()
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
-            && entry.file_type().map_err(file_error(&path))?.is_file()
-        {
-            files.push(path);
+    let mut pending = vec![folder.to_owned()];
+    while let Some(dir) = pending.pop() {
+        let folder = &dir;
+        for entry in fs::read_dir(folder).map_err(file_error(folder))? {
+            let entry = entry.map_err(file_error(folder))?;
+            let path = entry.path();
+            let kind = entry.file_type().map_err(file_error(&path))?;
+            if recursive && kind.is_dir() {
+                pending.push(path);
+                continue;
+            }
+            if path
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
+                && kind.is_file()
+            {
+                files.push(path);
+            }
         }
     }
     files.sort();
@@ -194,11 +294,12 @@ fn json(out: &mut impl Write, value: &impl Serialize) -> Result<(), Error> {
 }
 
 fn check_file(
+    limits: Limits,
     path: &Path,
     rules: &[Rule<'_>],
     visibility: Redaction<'_>,
 ) -> Result<Checked, Error> {
-    let trace = read_trace(path)?;
+    let trace = read_trace(path, limits)?;
     let report = trace.evaluate_with(rules, visibility)?;
     Ok(Checked {
         path: path.to_owned(),
@@ -207,29 +308,105 @@ fn check_file(
     })
 }
 
+#[derive(clap::Args)]
+struct ReportOptions {
+    /// Output format. JSON Lines emits one record per file and a final batch summary.
+    #[arg(long, value_enum, default_value_t = Format::Text)]
+    format: Format,
+    /// Write to a new file without overwriting existing files.
+    #[arg(long, short)]
+    output: Option<PathBuf>,
+    /// Return the exit status without normal report output.
+    #[arg(long,short, conflicts_with_all=["output","summary_only"])]
+    quiet: bool,
+    /// Emit aggregate counts only (text or JSON).
+    #[arg(long)]
+    summary_only: bool,
+}
+
+impl ReportOptions {
+    fn writer<'a>(&self, out: &'a mut impl Write) -> Result<Box<dyn Write + 'a>, Error> {
+        if self.summary_only && matches!(self.format, Format::Junit) {
+            return Err(Error::Options);
+        }
+        if let Some(path) = &self.output {
+            let mut options = OpenOptions::new();
+            options.write(true).create_new(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                options.mode(0o600);
+            }
+            return Ok(Box::new(io::BufWriter::new(
+                options.open(path).map_err(file_error(path))?,
+            )));
+        }
+        if self.quiet {
+            return Ok(Box::new(io::sink()));
+        }
+        Ok(Box::new(out))
+    }
+    fn summary(
+        &self,
+        out: &mut impl Write,
+        counts: &Summary,
+        checked: usize,
+        invalid: usize,
+    ) -> Result<(), Error> {
+        if matches!(self.format, Format::Text) {
+            writeln!(
+                out,
+                "Checked files: {checked}  Invalid files: {invalid}  Passed: {}  Failed: {}  Insufficient evidence: {}",
+                counts.passed, counts.failed, counts.insufficient_evidence
+            )?;
+        } else {
+            json(
+                out,
+                &serde_json::json!({"summary":counts,"checked":checked,"invalid":invalid}),
+            )?;
+        }
+        Ok(())
+    }
+}
+
+struct BatchOptions {
+    report: ReportOptions,
+    recursive: bool,
+    fail_fast: bool,
+}
+
 fn check(
+    limits: Limits,
     input: &Path,
     rules_path: &Path,
-    format: Format,
+    options: BatchOptions,
     visibility: Redaction<'_>,
     out: &mut impl Write,
 ) -> Result<ExitCode, Error> {
-    let source = fs::read_to_string(rules_path).map_err(file_error(rules_path))?;
+    let report = &options.report;
+    let format = report.format;
+    let source = read_input(rules_path, limits)?;
     let invalid = |source| Error::Config {
         path: rules_path.to_owned(),
         source,
     };
-    let document = config::parse(&source).map_err(invalid)?;
-    let specs = agentstepcheck::policy::rules(&document).map_err(invalid)?;
+    let document = agentstepcheck::policy::parse_yaml_with(&source, limits).map_err(invalid)?;
+    let specs = agentstepcheck::policy::validate_rules(&document).map_err(invalid)?;
     let rules: Vec<_> = specs.iter().map(|spec| spec.rule()).collect();
     let metadata = fs::metadata(input).map_err(file_error(input))?;
     if metadata.is_file() {
-        let result = check_file(input, &rules, visibility)?;
-        match format {
-            Format::Text => writeln!(out, "{}", result.report)?,
-            Format::Json => json(out, &result)?,
-            Format::Junit => writeln!(out, "{}", result.report.to_junit_xml())?,
+        let result = check_file(limits, input, &rules, visibility)?;
+        let out = &mut report.writer(out)?;
+        if report.summary_only {
+            report.summary(out, &result.report.summary, 1, 0)?;
+        } else {
+            match format {
+                Format::Text => writeln!(out, "{}", result.report)?,
+                Format::Json | Format::Jsonl => json(out, &result)?,
+                Format::Junit => writeln!(out, "{}", result.report.to_junit_xml())?,
+            }
         }
+        out.flush()?;
         return Ok(if result.passed {
             ExitCode::SUCCESS
         } else {
@@ -241,22 +418,59 @@ fn check(
     }
 
     let mut batch = Batch::default();
-    for path in trace_files(input)? {
-        match check_file(&path, &rules, visibility) {
+    let paths = trace_files(input, options.recursive)?;
+    let out = &mut report.writer(out)?;
+    let (mut checked_count, mut invalid_count) = (0, 0);
+    let stream = matches!(format, Format::Jsonl);
+    let retain = !report.summary_only && !report.quiet;
+    for path in paths {
+        match check_file(limits, &path, &rules, visibility) {
             Ok(checked) => {
                 batch.summary.passed += checked.report.summary.passed;
                 batch.summary.failed += checked.report.summary.failed;
                 batch.summary.insufficient_evidence += checked.report.summary.insufficient_evidence;
-                batch.reports.push(checked);
+                checked_count += 1;
+                if retain {
+                    if stream {
+                        json(out, &checked)?;
+                    } else {
+                        batch.reports.push(checked);
+                    }
+                }
             }
-            Err(Error::Trace { message, .. }) => batch.errors.push(Invalid {
-                path,
-                error: message,
-            }),
+            Err(Error::Trace { message, .. }) => {
+                invalid_count += 1;
+                if retain {
+                    let error = Invalid {
+                        path,
+                        error: message,
+                    };
+                    if stream {
+                        json(out, &error)?;
+                    } else {
+                        batch.errors.push(error);
+                    }
+                }
+            }
             Err(other) => return Err(other),
+        }
+        if stream {
+            out.flush()?;
+        }
+        if options.fail_fast
+            && (invalid_count > 0
+                || batch.summary.failed > 0
+                || batch.summary.insufficient_evidence > 0)
+        {
+            break;
         }
     }
     match format {
+        _ if report.quiet => {}
+        _ if report.summary_only => {
+            report.summary(out, &batch.summary, checked_count, invalid_count)?
+        }
+        Format::Jsonl => report.summary(out, &batch.summary, checked_count, invalid_count)?,
         Format::Json => json(out, &batch)?,
         Format::Junit => {
             let suites: Vec<_> = batch
@@ -295,7 +509,8 @@ fn check(
             )?;
         }
     }
-    Ok(if !batch.errors.is_empty() {
+    out.flush()?;
+    Ok(if invalid_count > 0 {
         ExitCode::from(2)
     } else if batch.summary.failed > 0 || batch.summary.insufficient_evidence > 0 {
         ExitCode::FAILURE
@@ -304,19 +519,40 @@ fn check(
     })
 }
 
+fn read_input(path: &Path, limits: Limits) -> Result<String, Error> {
+    limits.read(path).map_err(|e| match e {
+        agentstepcheck::Error::Io(e) => file_error(path)(e),
+        other => other.into(),
+    })
+}
+
 fn import<E: std::fmt::Display>(
+    limits: Limits,
     input: &Path,
     output: &Path,
     out: &mut impl Write,
     convert: impl FnOnce(&str) -> Result<Trace, E>,
 ) -> Result<(), Error> {
-    let source = fs::read_to_string(input).map_err(file_error(input))?;
+    let source = read_input(input, limits)?;
+    limits.check_json(&source).map_err(|e| match e {
+        agentstepcheck::Error::Json(_) => Error::Trace {
+            path: input.to_owned(),
+            message: "invalid import JSON".into(),
+        },
+        other => other.into(),
+    })?;
     let trace = convert(&source).map_err(|error| Error::Trace {
         path: input.to_owned(),
         message: error.to_string(),
     })?;
     // Validate and serialize before opening the destination. Never
     // overwrite a recording or print the converted payload to stdout.
+    if limits
+        .max_events
+        .is_some_and(|max| trace.events().len() > max)
+    {
+        return Err(agentstepcheck::Error::LimitExceeded("events").into());
+    }
     let data = trace.to_json()?;
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
@@ -339,22 +575,93 @@ fn import<E: std::fmt::Display>(
     Ok(())
 }
 
-fn run(command: Command, out: &mut impl Write) -> Result<ExitCode, Error> {
+fn run(limits: Limits, command: Command, out: &mut impl Write) -> Result<ExitCode, Error> {
     match command {
+        Command::Schema { name } => write!(
+            out,
+            "{}",
+            agentstepcheck::catalog::schema(&name).ok_or(Error::UnknownSchema)?
+        )?,
+        Command::Rules { format } => {
+            let rules = agentstepcheck::catalog::rules()?;
+            match format {
+                ValidationFormat::Json => json(out, &rules)?,
+                ValidationFormat::Text => {
+                    for item in rules {
+                        writeln!(out, "{}  {}", item.name, item.description)?;
+                    }
+                }
+            }
+        }
+        Command::Explain { rule, format } => {
+            let item = agentstepcheck::catalog::rules()?
+                .into_iter()
+                .find(|r| r.name == rule)
+                .ok_or(Error::UnknownRule)?;
+            match format {
+                ValidationFormat::Json => json(out, &item)?,
+                ValidationFormat::Text => writeln!(
+                    out,
+                    "{}\n{}\nRequired parameters: {}\nExample: {}\nDiagnostic codes: {}",
+                    item.name,
+                    item.description,
+                    item.required.join(", "),
+                    item.example,
+                    item.diagnostic_codes.join(", ")
+                )?,
+            }
+        }
+        Command::ValidateRules { input, format } => {
+            let source = read_input(&input, limits)?;
+            let invalid = |source| Error::Config {
+                path: input.clone(),
+                source,
+            };
+            let doc = agentstepcheck::policy::parse_yaml_with(&source, limits).map_err(invalid)?;
+            let count = agentstepcheck::policy::validate_rules(&doc)
+                .map_err(invalid)?
+                .len();
+            match format {
+                ValidationFormat::Text => {
+                    writeln!(out, "Valid policy (schema 1.0, {count} rules)")?
+                }
+                ValidationFormat::Json => json(
+                    out,
+                    &serde_json::json!({"valid":true,"version":"1.0","rules":count}),
+                )?,
+            }
+        }
+        Command::ValidateConfig { input, format } => {
+            let source = read_input(&input, limits)?;
+            config::regression(&source, limits).map_err(|source| Error::Config {
+                path: input,
+                source,
+            })?;
+            match format {
+                ValidationFormat::Text => writeln!(out, "Valid regression policy (schema 1.0)")?,
+                ValidationFormat::Json => {
+                    json(out, &serde_json::json!({"valid":true,"version":"1.0"}))?
+                }
+            }
+        }
         #[cfg(feature = "rig")]
-        Command::ImportRig { input, output } => import(&input, &output, out, Trace::from_rig_json)?,
+        Command::ImportRig { input, output } => {
+            import(limits, &input, &output, out, Trace::from_rig_json)?
+        }
         Command::ImportOtlp {
             input,
             output,
             trace_id,
-        } => import(&input, &output, out, |source| match trace_id {
+        } => import(limits, &input, &output, out, |source| match trace_id {
             Some(id) => Trace::from_otlp_json_for(source, &id),
             None => Trace::from_otlp_json(source),
         })?,
         Command::Check {
             input,
             rules,
-            format,
+            report,
+            recursive,
+            fail_fast,
             show_arguments,
             redact,
         } => {
@@ -366,32 +673,51 @@ fn run(command: Command, out: &mut impl Write) -> Result<ExitCode, Error> {
             } else {
                 Redaction::HideArguments
             };
-            return check(&input, &rules, format, visibility, out);
+            return check(
+                limits,
+                &input,
+                &rules,
+                BatchOptions {
+                    report,
+                    recursive,
+                    fail_fast,
+                },
+                visibility,
+                out,
+            );
         }
         Command::Compare {
             baseline,
             candidate,
             config,
-            format,
+            report: options,
         } => {
             let policy = if let Some(path) = config {
-                let source = fs::read_to_string(&path).map_err(file_error(&path))?;
-                config::regression(&source).map_err(|source| Error::Config { path, source })?
+                let source = read_input(&path, limits)?;
+                config::regression(&source, limits)
+                    .map_err(|source| Error::Config { path, source })?
             } else {
                 Default::default()
             };
-            let report = read_trace(&baseline)?.compare(&read_trace(&candidate)?, &policy)?;
-            match format {
-                Format::Text => writeln!(out, "{report}")?,
-                Format::Json => json(out, &report)?,
-                Format::Junit => writeln!(out, "{}", report.to_junit_xml())?,
+            let report = read_trace(&baseline, limits)?
+                .compare(&read_trace(&candidate, limits)?, &policy)?;
+            let out = &mut options.writer(out)?;
+            if options.summary_only {
+                options.summary(out, &report.summary, 1, 0)?;
+            } else {
+                match options.format {
+                    Format::Text => writeln!(out, "{report}")?,
+                    Format::Json | Format::Jsonl => json(out, &report)?,
+                    Format::Junit => writeln!(out, "{}", report.to_junit_xml())?,
+                }
             }
+            out.flush()?;
             if !report.passed() {
                 return Ok(ExitCode::FAILURE);
             }
         }
         Command::Validate { input, format } => {
-            let trace = read_trace(&input)?;
+            let trace = read_trace(&input, limits)?;
             match format {
                 ValidationFormat::Text => writeln!(
                     out,
@@ -426,10 +752,21 @@ fn run(command: Command, out: &mut impl Write) -> Result<ExitCode, Error> {
 
 fn main() -> ExitCode {
     let args = Cli::parse();
-    match run(args.command, &mut io::stdout().lock()) {
+    match run(
+        args.input_options.into(),
+        args.command,
+        &mut io::stdout().lock(),
+    ) {
         Ok(code) => code,
         Err(error) => {
-            let _ = writeln!(io::stderr().lock(), "error: {error}");
+            match args.error_format {
+                ValidationFormat::Text => {
+                    let _ = writeln!(io::stderr().lock(), "error: {error}");
+                }
+                ValidationFormat::Json => {
+                    let _ = json(&mut io::stderr().lock(), &error.diagnostic());
+                }
+            }
             ExitCode::from(2)
         }
     }

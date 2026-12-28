@@ -1,0 +1,4 @@
+version: "1.0"
+rules:
+  - {"never_called":{"tool":"publish_package"}}
+  - {"success":{"tool":"build"}}
