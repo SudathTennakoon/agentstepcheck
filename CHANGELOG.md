@@ -1,13 +1,15 @@
 # Changelog
 
-## 0.6.0 — Unreleased
+## 0.6.0 — 2026-12-28
 
+Published the [Rust library](https://crates.io/crates/agentstepcheck/0.6.0), [CLI](https://crates.io/crates/agentstepcheck-cli/0.6.0), [Python package](https://pypi.org/project/agentstepcheck/0.6.0/) and [JavaScript and TypeScript package](https://www.npmjs.com/package/agentstepcheck/v/0.6.0). The [GitHub release](https://github.com/SudathTennakoon/agentstepcheck/releases/tag/v0.6.0) includes all nine distribution files and their SHA-256 checksums.
+
+- Added CPython 3.10+ wheels for Linux (x86-64 and ARM64) and macOS (Intel and Apple Silicon). The Windows x64 wheel and source distribution remain available.
 - Added optional strict JSON parsing, per-document limits and redacted validation diagnostics. Existing parser defaults and trace and policy version 1.0 remain available.
 - Added independent rules and regression policy validation, local rule discovery, explanations and six bundled JSON schemas in Rust, the CLI, Python and JavaScript with TypeScript declarations.
 - Added JSON Lines batch reports, optional directory recursion, fail-fast processing, new-file report output, summary and quiet modes, and JSON execution errors.
 - Added AI agent guidance, six executable workflow examples, a shared conformance corpus and benchmarks up to 100,000 calls by default.
-- Added browser checks and a manual build-only workflow for packaging, coverage and dependency review. Publication remains pending.
-
+- Added browser checks and a manual build-only workflow for packaging, coverage and dependency review.
 
 ## 0.5.0 — 2026-12-27
 

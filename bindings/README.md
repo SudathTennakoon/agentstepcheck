@@ -4,9 +4,19 @@
 
 Check recorded tool calls against 22 built-in rules and compare new runs with a baseline. AgentStepCheck runs the Rust evaluator locally through PyO3. Evaluation requires no model, API keys, network access or separate CLI.
 
-## 0.6.0 preview
+## Install
 
-The commands under Install use the published 0.5.0 release. The following additions require the 0.6.0 checkout. See the [agent guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/ai-agents.md) for a complete workflow. Always preserve the original JSON string when checking for duplicate keys. Once an object has been constructed, the discarded keys cannot be recovered. Limits are per document. Existing calls keep their defaults.
+Install [AgentStepCheck 0.6.0 from PyPI](https://pypi.org/project/agentstepcheck/0.6.0/) with CPython 3.10 or later. PyPI provides wheels for Windows x64, Linux x86-64 and ARM64, and both Intel and Apple Silicon Macs. A source distribution is also available. Building from source requires stable Rust and a native linker.
+
+```sh
+python -m pip install agentstepcheck==0.6.0
+```
+
+## New in 0.6.0
+
+[Version 0.6.0](https://github.com/SudathTennakoon/agentstepcheck/releases/tag/v0.6.0) adds offline rule discovery, policy validation, six JSON schemas and optional strict input checks. See the [agent guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/ai-agents.md) for a complete workflow.
+
+Pass the original JSON string to detect duplicate keys. Parsing it into an object first can discard duplicates. Limits apply per document and are opt-in.
 
 ```python
 import agentstepcheck as asc
@@ -19,14 +29,6 @@ assert result["outcomes"][0]["code"] == "NotCalled"
 ```
 
 Use `validate_config(policy)` for regression settings. Pass `limits=` to validation, evaluation, assertions or comparison with optional keys `strict`, `max_input_bytes`, `max_events`, `max_depth` and `max_rules`. See the [JavaScript guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/bindings/js/README.md) for equivalent APIs.
-
-## Install
-
-Use CPython 3.10 or later. If pip cannot find a compatible wheel, building from source requires a current stable Rust toolchain and a native linker.
-
-```sh
-python -m pip install agentstepcheck==0.5.0
-```
 
 ## Catch an unapproved refund
 
@@ -83,7 +85,7 @@ $env:CARGO_ENCODED_RUSTFLAGS = "-Lnative=$libs"
 
 ## JavaScript and TypeScript
 
-Install the [npm package](https://www.npmjs.com/package/agentstepcheck) with `npm install agentstepcheck@0.5.0`. It includes the WebAssembly engine and TypeScript declarations. All three languages share the same trace and policy formats.
+Install the [npm package](https://www.npmjs.com/package/agentstepcheck/v/0.6.0) with `npm install agentstepcheck@0.6.0`. It includes the WebAssembly engine and TypeScript declarations. All three languages share the same trace and policy formats.
 
 To build from source, use a current stable Rust toolchain, Node.js 24 or later for the examples and npm. From the repository root, install the build tools, generate the engine and run the local examples.
 

@@ -4,9 +4,19 @@
 
 Check recorded tool calls against 22 built-in rules and compare new runs with a baseline. The package includes a WebAssembly build of the Rust evaluator and TypeScript declarations. Evaluation runs locally without a model, API keys or a separate CLI.
 
-## 0.6.0 preview
+## Install
 
-The commands under Install use the published 0.5.0 release. The following additions require the 0.6.0 checkout. See the [agent guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/ai-agents.md) for a complete workflow. Always preserve the original JSON string when checking for duplicate keys. Once an object has been constructed, the discarded keys cannot be recovered. Limits are per document. Existing calls keep their defaults.
+Install [AgentStepCheck 0.6.0 from npm](https://www.npmjs.com/package/agentstepcheck/v/0.6.0) with Node.js 20 or later. Use ES modules. No Rust toolchain is required.
+
+```sh
+npm install agentstepcheck@0.6.0
+```
+
+## New in 0.6.0
+
+[Version 0.6.0](https://github.com/SudathTennakoon/agentstepcheck/releases/tag/v0.6.0) adds offline rule discovery, policy validation, six JSON schemas and optional strict input checks. See the [agent guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/ai-agents.md) for a complete workflow.
+
+Pass the original JSON string to detect duplicate keys. Parsing it into an object first can discard duplicates. Limits apply per document and are opt-in.
 
 ```js
 import { listRules, explain, schemaJson, validateRules, evaluate } from "agentstepcheck";
@@ -18,14 +28,6 @@ console.log(evaluate(run, policy, { strict: true, max_events: 1000 }).outcomes[0
 ```
 
 Use `validateConfig(policy)` to check a regression configuration. The optional final limits object accepts `strict`, `max_input_bytes`, `max_events`, `max_depth` and `max_rules` on validation, evaluation, assertions and comparisons. For default regression settings pass `undefined` before the limits. `schemaJson` returns the full JSON text to preserve large integer bounds.
-
-## Install
-
-Use Node.js 20 or later and ES modules. No Rust toolchain is needed to use the published package.
-
-```sh
-npm install agentstepcheck@0.5.0
-```
 
 ## JavaScript
 

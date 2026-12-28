@@ -4,14 +4,22 @@
 
 AgentStepCheck checks recorded AI agent behaviour against YAML rules. Use it in a terminal or CI to catch unapproved refunds, repeated actions and budget overruns. Checks run locally and never execute the recorded tools.
 
-## 0.6.0 preview from this checkout
+## New in 0.6.0
 
-The published packages below are 0.5.0. To try the new commands locally, run `cargo install --locked --path crates/agentstepcheck-cli` from the repository root in an isolated environment. The existing 22 rules, version 1.0 documents, CLI exit codes and report formats remain supported.
+[AgentStepCheck 0.6.0](https://github.com/SudathTennakoon/agentstepcheck/releases/tag/v0.6.0) is available on crates.io, PyPI and npm. You can now explore all 22 rules offline, validate policies before running a trace and stream batch reports as JSON Lines. Version 1.0 traces and policies, existing CLI exit codes and report formats remain supported.
+
+Install the CLI and try the discovery commands from any directory.
 
 ```sh
+cargo install agentstepcheck-cli --version 0.6.0 --locked
 agentstepcheck rules --format json
 agentstepcheck explain approved --format json
 agentstepcheck schema trace
+```
+
+Run these checks from the [repository root](https://github.com/SudathTennakoon/agentstepcheck/tree/v0.6.0) to use the example files.
+
+```sh
 agentstepcheck validate-rules examples/agents/deployment/rules.yaml
 agentstepcheck validate-config crates/agentstepcheck-cli/examples/regression.yaml
 agentstepcheck check examples/agents/deployment/pass.json --rules examples/agents/deployment/rules.yaml --strict --format json --error-format json
@@ -28,16 +36,14 @@ For coding agents, start with [the workflow guide](https://github.com/SudathTenn
 - `--strict` checks JSON object keys before decoding. `--max-input-bytes`, `--max-depth`, `--max-events` and `--max-rules` set per-document bounds. These options are independent.
 - `--error-format json` reports fatal execution errors on stderr. CLI syntax errors still use the argument parser's text. Batch file errors stay in the batch.
 
-
-
 ## Choose a package
 
 | Workflow | Package | Version | Install |
 | --- | --- | --- | --- |
-| Check and compare JSON traces from a shell or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli/0.5.0) | **0.5.0** | `cargo install agentstepcheck-cli --version 0.5.0 --locked` |
-| Write assertions in Rust tests | [`agentstepcheck`](https://crates.io/crates/agentstepcheck/0.5.0) | **0.5.0** | `cargo add agentstepcheck@0.5.0 --dev` |
-| [Check a policy in Python](#python) | [`agentstepcheck` on PyPI](https://pypi.org/project/agentstepcheck/0.5.0/) | **0.5.0** | `python -m pip install agentstepcheck==0.5.0` |
-| [Check a policy in JavaScript or TypeScript](#javascript-and-typescript) | [`agentstepcheck` on npm](https://www.npmjs.com/package/agentstepcheck/v/0.5.0) | **0.5.0** | `npm install agentstepcheck@0.5.0` |
+| Check and compare JSON traces from a shell or CI | [`agentstepcheck-cli`](https://crates.io/crates/agentstepcheck-cli/0.6.0) | **0.6.0** | `cargo install agentstepcheck-cli --version 0.6.0 --locked` |
+| Write assertions in Rust tests | [`agentstepcheck`](https://crates.io/crates/agentstepcheck/0.6.0) | **0.6.0** | `cargo add agentstepcheck@0.6.0 --dev` |
+| [Check a policy in Python](#python) | [`agentstepcheck` on PyPI](https://pypi.org/project/agentstepcheck/0.6.0/) | **0.6.0** | `python -m pip install agentstepcheck==0.6.0` |
+| [Check a policy in JavaScript or TypeScript](#javascript-and-typescript) | [`agentstepcheck` on npm](https://www.npmjs.com/package/agentstepcheck/v/0.6.0) | **0.6.0** | `npm install agentstepcheck@0.6.0` |
 
 The CLI includes the Rust library and supports all 22 rules. You only need one installation. For Rust examples, see the [library guide](https://github.com/SudathTennakoon/agentstepcheck#rust-library).
 
@@ -46,14 +52,14 @@ The CLI includes the Rust library and supports all 22 rules. You only need one i
 With stable Rust and Cargo installed, run the following from any directory. Make sure Cargo’s bin directory is on your `PATH`.
 
 ```sh
-cargo install agentstepcheck-cli --version 0.5.0 --locked
+cargo install agentstepcheck-cli --version 0.6.0 --locked
 agentstepcheck --version
 ```
 
-The package is named `agentstepcheck-cli`. The installed command prints `agentstepcheck 0.5.0`. OpenTelemetry import is included by default. To include Rig import, use the following install command.
+The package is named `agentstepcheck-cli`. The installed command prints `agentstepcheck 0.6.0`. OpenTelemetry import is included by default. To include Rig import, use the following install command.
 
 ```sh
-cargo install agentstepcheck-cli --version 0.5.0 --locked --features rig
+cargo install agentstepcheck-cli --version 0.6.0 --locked --features rig
 ```
 
 ## Check a refund
@@ -120,13 +126,13 @@ The JSON summary should show 4 passed, 0 failed and 0 with insufficient evidence
 
 ## Reuse a CLI policy
 
-The CLI includes YAML support. Rust projects can load the same files with [the library’s `yaml` feature](https://crates.io/crates/agentstepcheck/0.5.0). The [PyPI and npm packages](#choose-a-package) evaluate policies directly in your application without a separate CLI installation.
+The CLI includes YAML support. Rust projects can load the same files with [the library’s `yaml` feature](https://crates.io/crates/agentstepcheck/0.6.0). The [PyPI and npm packages](#choose-a-package) evaluate policies directly in your application without a separate CLI installation.
 
 Run either example with the original `trace.json` and `refund.yaml` from [Check a refund](#check-a-refund). Each assertion raises an error if a check fails or lacks evidence.
 
 ### Python
 
-Use CPython 3.10 or later. PyPI provides a Windows x64 wheel and a source distribution. See the [Python guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/bindings/README.md) for build requirements.
+Use CPython 3.10 or later. PyPI provides wheels for Windows x64, Linux x86-64 and ARM64, and both Intel and Apple Silicon Macs. A source distribution is also available. See the [Python guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/bindings/README.md) for build requirements.
 
 ```python
 from pathlib import Path
@@ -140,7 +146,7 @@ assert_matches(
 
 ### JavaScript and TypeScript
 
-Run this example as an ES module in Node.js 20 or later. The [npm package](https://www.npmjs.com/package/agentstepcheck/v/0.5.0) includes the WebAssembly engine and TypeScript declarations.
+Run this example as an ES module in Node.js 20 or later. The [npm package](https://www.npmjs.com/package/agentstepcheck/v/0.6.0) includes the WebAssembly engine and TypeScript declarations.
 
 ```js
 import { readFileSync } from "node:fs";
@@ -294,7 +300,7 @@ Directory reports contain `reports` (one single-file report per valid trace), `e
 
 ```yaml
 - name: Install AgentStepCheck CLI
-  run: cargo install agentstepcheck-cli --version 0.5.0 --locked
+  run: cargo install agentstepcheck-cli --version 0.6.0 --locked
 - name: Check recorded traces
   run: agentstepcheck check traces/ --rules rules.yaml --format json > report.json
 ```
