@@ -4,31 +4,30 @@
 
 Check recorded tool calls against 22 built-in rules and compare new runs with a baseline. AgentStepCheck runs the Rust evaluator locally through PyO3. Evaluation requires no model, API keys, network access or separate CLI.
 
-## 0.7.0 development preview
+## New in 0.7.0
 
-Keep large IDs as strings from the recorder through approvals and policies. Exact integer tokens from −2⁶³ through 2⁶⁴−1 remain supported. Floating-point evidence with magnitude at least 2⁵³ is rejected, including measurements such as `1e20`. Strict imports check duplicate keys in encoded tool arguments. See the [migration guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/migration-0.7.md).
+AgentStepCheck now rejects numeric evidence that could make two distinct IDs match the same approval after rounding. Record large IDs as strings and use the same strings in approvals and policies. Exact integer tokens from −2⁶³ through 2⁶⁴−1 remain supported. Floating-point evidence with magnitude at least 2⁵³ is rejected, including measurements such as `1e20`. Strict imports check duplicate keys in encoded tool arguments. See the [migration guide](https://github.com/SudathTennakoon/agentstepcheck/blob/v0.7.0/docs/migration-0.7.md).
 
 Call `agentstepcheck.capabilities()` to discover numeric bounds and schemas. Pass `limits={"strict": True}` to `from_otlp` to check encoded arguments.
 
-The registry install commands below use the published 0.6.0 packages.
-
 ## Install
 
-Install [AgentStepCheck 0.6.0 from PyPI](https://pypi.org/project/agentstepcheck/0.6.0/) with CPython 3.10 or later. PyPI provides wheels for Windows x64, Linux x86-64 and ARM64, and both Intel and Apple Silicon Macs. A source distribution is also available. Building from source requires stable Rust and a native linker.
+Install [AgentStepCheck 0.7.0 from PyPI](https://pypi.org/project/agentstepcheck/0.7.0/) with CPython 3.10 or later. PyPI provides wheels for Windows x64, Linux x86-64 and ARM64, and both Intel and Apple Silicon Macs. A source distribution is also available. Building from source requires stable Rust and a native linker.
 
 ```sh
-python -m pip install agentstepcheck==0.6.0
+python -m pip install agentstepcheck==0.7.0
 ```
 
-## New in 0.6.0
+## Offline checks
 
-[Version 0.6.0](https://github.com/SudathTennakoon/agentstepcheck/releases/tag/v0.6.0) adds offline rule discovery, policy validation, six JSON schemas and optional strict input checks. See the [agent guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/ai-agents.md) for a complete workflow.
+[Version 0.7.0](https://github.com/SudathTennakoon/agentstepcheck/releases/tag/v0.7.0) includes offline rule discovery, policy validation, eight JSON schemas and optional strict input checks. See the [agent guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/ai-agents.md) for a complete workflow.
 
 Pass the original JSON string to detect duplicate keys. Parsing it into an object first can discard duplicates. Limits apply per document and are opt-in.
 
 ```python
 import agentstepcheck as asc
 policy = {"version": "1.0", "rules": [asc.explain("called")["example"]]}
+assert len(asc.capabilities()["schemas"]) == 8
 assert len(asc.list_rules()) == 22
 assert asc.validate_rules(policy)["rules"] == 1
 assert asc.schema("trace")["type"] == "object"
@@ -93,7 +92,7 @@ $env:CARGO_ENCODED_RUSTFLAGS = "-Lnative=$libs"
 
 ## JavaScript and TypeScript
 
-Install the [npm package](https://www.npmjs.com/package/agentstepcheck/v/0.6.0) with `npm install agentstepcheck@0.6.0`. It includes the WebAssembly engine and TypeScript declarations. All three languages share the same trace and policy formats.
+Install the [npm package](https://www.npmjs.com/package/agentstepcheck/v/0.7.0) with `npm install agentstepcheck@0.7.0`. It includes the WebAssembly engine and TypeScript declarations. All three languages share the same trace and policy formats.
 
 To build from source, use a current stable Rust toolchain, Node.js 24 or later for the examples and npm. From the repository root, install the build tools, generate the engine and run the local examples.
 
@@ -137,7 +136,8 @@ TypeScript uses the same ES module as JavaScript. Node loads the packaged Wasm f
 | `compare(baseline, candidate, policy=None)` | `compare(baseline, candidate, policy?)` | Regression report including deltas, tool changes and outcomes |
 | `evaluate_junit(trace, policy)` | `evaluateJunit(trace, policy)` | Rule results as JUnit XML |
 | `compare_junit(baseline, candidate, policy=None)` | `compareJunit(baseline, candidate, policy?)` | Regression results as JUnit XML |
-| `from_otlp(export, trace_id=None)` | `fromOtlp(document, traceId?)` | Full trace, including private arguments and results |
+| `capabilities()` | `capabilities()` | Supported versions, numeric limits and schema names |
+| `from_otlp(export, trace_id=None, *, limits=None)` | `fromOtlp(document, traceId?, limits?)` | Full trace, including private arguments and results |
 
 - Supply a trace or OTLP export as JSON text or a JSON-compatible dictionary/object. Supply policies as dictionaries/objects, YAML text or JSON text. Strings are content, never file paths. See [rule parameters](https://github.com/SudathTennakoon/agentstepcheck/blob/main/crates/agentstepcheck-cli/README.md#rule-file-version-10) and [regression policies](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/regression.md).
 - A valid evaluation can return `passed: false`. Use the separate `failed` and `insufficient_evidence` counts to tell violations from missing observations. Invalid input raises a Python `ValueError` or JavaScript `Error`. Invalid native values can also cause type or serialization errors.

@@ -4,30 +4,29 @@
 
 Check recorded tool calls against 22 built-in rules and compare new runs with a baseline. The package includes a WebAssembly build of the Rust evaluator and TypeScript declarations. Evaluation runs locally without a model, API keys or a separate CLI.
 
-## 0.7.0 development preview
+## New in 0.7.0
 
-Keep large IDs as strings from the recorder through approvals and policies. Exact integer tokens from −2⁶³ through 2⁶⁴−1 remain supported. Floating-point evidence with magnitude at least 2⁵³ is rejected, including measurements such as `1e20`. Strict imports check duplicate keys in encoded tool arguments. See the [migration guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/migration-0.7.md).
+AgentStepCheck now rejects numeric evidence that could make two distinct IDs match the same approval after rounding. Record large IDs as strings and use the same strings in approvals and policies. Exact integer tokens from −2⁶³ through 2⁶⁴−1 remain supported. Floating-point evidence with magnitude at least 2⁵³ is rejected, including measurements such as `1e20`. Strict imports check duplicate keys in encoded tool arguments. See the [migration guide](https://github.com/SudathTennakoon/agentstepcheck/blob/v0.7.0/docs/migration-0.7.md).
 
 Import `capabilities` to discover numeric bounds and schemas. Use `fromOtlp(exportText, undefined, {strict: true})` to check encoded arguments. For integers beyond the safe JavaScript range, keep the original JSON and use the JSON result APIs.
 
-The registry install commands below use the published 0.6.0 packages.
-
 ## Install
 
-Install [AgentStepCheck 0.6.0 from npm](https://www.npmjs.com/package/agentstepcheck/v/0.6.0) with Node.js 20 or later. Use ES modules. No Rust toolchain is required.
+Install [AgentStepCheck 0.7.0 from npm](https://www.npmjs.com/package/agentstepcheck/v/0.7.0) with Node.js 20 or later. Use ES modules. No Rust toolchain is required.
 
 ```sh
-npm install agentstepcheck@0.6.0
+npm install agentstepcheck@0.7.0
 ```
 
-## New in 0.6.0
+## Offline checks
 
-[Version 0.6.0](https://github.com/SudathTennakoon/agentstepcheck/releases/tag/v0.6.0) adds offline rule discovery, policy validation, six JSON schemas and optional strict input checks. See the [agent guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/ai-agents.md) for a complete workflow.
+[Version 0.7.0](https://github.com/SudathTennakoon/agentstepcheck/releases/tag/v0.7.0) includes offline rule discovery, policy validation, eight JSON schemas and optional strict input checks. See the [agent guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/ai-agents.md) for a complete workflow.
 
 Pass the original JSON string to detect duplicate keys. Parsing it into an object first can discard duplicates. Limits apply per document and are opt-in.
 
 ```js
-import { listRules, explain, schemaJson, validateRules, evaluate } from "agentstepcheck";
+import { capabilities, listRules, explain, schemaJson, validateRules, evaluate } from "agentstepcheck";
+console.log(capabilities().numeric_limits);
 const policy = { version: "1.0", rules: [explain("called").example] };
 console.log(listRules().length, validateRules(policy).rules);
 console.log(schemaJson("trace"));
