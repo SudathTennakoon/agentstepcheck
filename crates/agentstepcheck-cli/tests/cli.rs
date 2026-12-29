@@ -973,3 +973,25 @@ fn invalid_identifiers_and_versions_never_echo() {
     let error = dir.run(&["validate", "v.json", "--error-format", "json"], 2);
     assert!(!String::from_utf8_lossy(&error.stderr).contains("secret"));
 }
+
+#[test]
+fn adjacent_decimals_fail_approval_but_match_their_yaml_expectation() {
+    let dir = Sandbox::new();
+    dir.put("rules.yaml", "version: '1.0'\nrules:\n  - approved: {tool: pay}\n  - argument: {tool: pay, field: /n, expected: 9007199254740991.0}\n");
+    dir.put("trace.json",r#"{"version":"1.0","events":[
+        {"type":"approval","id":"a","call_id":"b","decision":"approved","tool":"pay","args":{"n":9007199254740990.0}},
+        {"type":"tool_call","id":"b","tool":"pay","args":{"n":9007199254740991.0}}
+    ]}"#);
+    for strict in [false, true] {
+        let mut args = vec!["check", "trace.json", "--format", "json"];
+        if strict {
+            args.push("--strict");
+        }
+        let output = dir.run(&args, 1);
+        assert!(output.stderr.is_empty());
+        let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(report["outcomes"][0]["code"], "ApprovalMismatch");
+        assert_eq!(report["outcomes"][1]["code"], "Passed");
+        assert!(!report.to_string().contains("900719925474099"));
+    }
+}

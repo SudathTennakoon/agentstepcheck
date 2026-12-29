@@ -1,6 +1,12 @@
-# Migrating from 0.6.0 to 0.7.0
+# Migrating to AgentStepCheck 0.7
 
-Build the candidate from this checkout. Keep the 0.6.0 installation and the original recordings available for comparison. Trace and policy documents retain version `"1.0"`.
+## Retesting 0.7.0 recordings with 0.7.1
+
+The published 0.7.0 packages can incorrectly approve a call for `9007199254740990.0` after approval of `9007199254740991.0`. Strict mode is also affected. Version 0.7.1 corrects JSON parsing. The trace and policy versions remain `"1.0"`.
+
+Keep the original JSON and policies. Build 0.7.1 from this checkout and run the batch below against copies. Compare outcome codes and event IDs with the previous reports. Review approvals, argument expectations, duplicates, uniqueness, loops, propagation and correlation keys, including keys used for integer comparisons. Reimport original OpenTelemetry and Rig exports if their arguments contain decimals. Previously rounded exports may have lost digits. Recover those values from the authoritative source.
+
+For the published 0.7.0 CLI use `cargo install agentstepcheck-cli --version 0.7.0 --locked` in a separate environment. Use the local executable below for 0.7.1.
 
 ## Check a representative batch
 
@@ -13,7 +19,7 @@ target/debug/agentstepcheck check traces/ --rules rules.yaml --strict --recursiv
 
 Adapt the paths to your project. The final JSON Lines record gives the number of checked and invalid files. Inspect each invalid recording separately with `validate FILE --strict --error-format json`. A numeric range failure can include `error.reason` equal to `IntegerOutOfRange` with the existing `InvalidTrace` code and exit 2. A decoder can also reject a malformed or excessively large number earlier. Keep the original data for investigation.
 
-## Fix the producer
+## Migrating producers from 0.6.0
 
 1. Recover the authoritative identifier from the upstream system. Do not stringify a previously rounded value.
 2. Record `{"account":"18446744073709551617"}` in both the call and its approval. Use the same representation for results, correlation keys, baselines and policy expectations. Quote YAML identifiers explicitly.

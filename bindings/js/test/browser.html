@@ -7,9 +7,13 @@
   const policy = {version: "1.0", rules: [{called: {tool: "lookup"}}]};
   const result = evaluate({version: "1.0", events: []}, policy, {strict: true});
   const raw = '{"version":"1.0","events":[{"type":"tool_call","id":"a","tool":"lookup","args":{"n":18446744073709551616}}]}';
+  const decimals = '{"version":"1.0","events":[{"type":"approval","id":"a","call_id":"b","decision":"approved","tool":"lookup","args":{"n":0.12345678901234567}},{"type":"tool_call","id":"b","tool":"lookup","args":{"n":0.12345678901234568}}]}';
+  const approval = {version: "1.0", rules: [{approved: {tool: "lookup"}}]};
+  const distinct = [false, true].every(strict =>
+    evaluate(decimals, approval, {strict}).outcomes[0].code === "ApprovalMismatch");
   let rejected = false;
   try { validate(raw); } catch (error) { rejected = /integer range/.test(error.message); }
-  if (rejected && capabilities().numeric_limits.maximum_integer === "18446744073709551615" &&
+  if (distinct && rejected && capabilities().numeric_limits.maximum_integer === "18446744073709551615" &&
       listRules().length === 22 && validateRules(policy).rules === 1 &&
       !result.passed && result.outcomes[0].code === "NotCalled") {
     document.body.dataset.result = "passed";

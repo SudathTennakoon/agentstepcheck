@@ -2,6 +2,24 @@
 
 Run `cargo bench --locked -p agentstepcheck --bench traces` in a quiet release environment. Set `ASC_STRESS=1` to include one million calls if memory permits. The benchmark warms each operation once. Its fixtures use 16 tool names, integer order IDs and explicit success. The full policy includes decisive early failures and missing evidence. The loop benchmark uses repeated identical calls with repetitions equal to trace size.
 
+## 0.7.1 candidate
+
+The `decimal` and `dec-strict` benchmarks add two floating-point fields per call to the integer fixture. The fields contain `9007199254740991.0` and `0.12345678901234567`. Fixture construction is outside the timed section.
+
+The Windows x64 GNU comparison used Rust 1.101.0 and the same harness on the 0.7.0 code at `cc91817` and the candidate. Times are medians in milliseconds for five pairs of release runs at 100,000 calls after other builds finished. The first version run alternated between pairs.
+
+| Operation | 0.7.0 | 0.7.1 |
+|---|---:|---:|
+| Integer parse | 119.95 | 116.86 |
+| Strict integer parse | 191.93 | 188.90 |
+| Decimal parse | 163.81 | 159.64 |
+| Strict decimal parse | 253.38 | 247.40 |
+| All 22 with selective redaction | 138.45 | 139.27 |
+
+In an earlier series overlapping other work, the all-rule median was 30% higher for the candidate. The difference fell below 1% in the isolated repeat. Each 100,000-call sample times one iteration, so small differences are inconclusive.
+
+A separate Node.js 26.15.1 test called the installed Wasm packages' `validate` function on original JSON with 1,000 calls. Four runs each used a warmup and nine alternating batches of 15 validations per version. The median of the per-run medians rose from 2.68 to 2.82 ms for strict decimal validation (about 5%). Ordinary decimal validation was 1.66 ms for both versions. Integer validation went from 1.03 to 1.08 ms and strict integer validation from 1.94 to 1.97 ms. Repeat these local measurements on the target runner before setting CI thresholds.
+
 ## 0.7 preview comparison
 
 The Windows x64 GNU comparison used Rust 1.101.0, the same benchmark harness on the 0.6.0 code at `c283279` and the 0.7.0 working tree, and three alternating runs at 100,000 calls. The table shows medians in milliseconds. Each sample has one timed iteration after warmup.

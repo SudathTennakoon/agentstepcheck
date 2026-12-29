@@ -88,17 +88,25 @@ fn main() {
                 max_period: 16,
             },
         ];
+        let strict = Limits {
+            strict: true,
+            ..Default::default()
+        };
         measure("strict", size, || {
-            Trace::from_json_with(
-                black_box(&data),
-                Limits {
-                    strict: true,
-                    ..Default::default()
-                },
-            )
-            .unwrap()
+            Trace::from_json_with(black_box(&data), strict).unwrap()
         });
+        let decimals = data.replace(
+            r#""order":"#,
+            r#""amount":9007199254740991.0,"ratio":0.12345678901234567,"order":"#,
+        );
         drop(data);
+        measure("decimal", size, || {
+            Trace::from_json(black_box(&decimals)).unwrap()
+        });
+        measure("dec-strict", size, || {
+            Trace::from_json_with(black_box(&decimals), strict).unwrap()
+        });
+        drop(decimals);
         measure("all22", size, || {
             candidate
                 .evaluate_with(black_box(&all), Redaction::HideFields(&["/order"]))

@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "agentstepcheck"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "serde",
  "serde-saphyr",
@@ -14,7 +14,7 @@ dependencies = [
 
 [[package]]
 name = "agentstepcheck-bindings"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "agentstepcheck",
  "pyo3",

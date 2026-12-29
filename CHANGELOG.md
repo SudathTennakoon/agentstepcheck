@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1 — Unreleased
+
+- Correct JSON decimal and exponent parsing in the Rust library, CLI, Python and JavaScript/Wasm, including embedded OpenTelemetry and Rig arguments. Distinct supported binary64 values could previously compare equal, and matching YAML expectations could fail.
+- Replay original decimal recordings, especially approvals, duplicate checks, loops and cross-call flows. See the [migration guide](docs/migration-0.7.md). Integer limits, the floating-point cutoff, redaction and document versions are unchanged.
+
 ## 0.7.0 — 2026-12-29
 
 Published the [Rust library](https://crates.io/crates/agentstepcheck/0.7.0), [CLI](https://crates.io/crates/agentstepcheck-cli/0.7.0), [Python package](https://pypi.org/project/agentstepcheck/0.7.0/) and [JavaScript and TypeScript package](https://www.npmjs.com/package/agentstepcheck/v/0.7.0). The [GitHub release](https://github.com/SudathTennakoon/agentstepcheck/releases/tag/v0.7.0) includes all nine distribution files and their [SHA-256 checksums](https://github.com/SudathTennakoon/agentstepcheck/releases/download/v0.7.0/SHA256SUMS).

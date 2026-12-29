@@ -4,23 +4,27 @@
 
 Check recorded tool calls against 22 built-in rules and compare new runs with a baseline. AgentStepCheck runs the Rust evaluator locally through PyO3. Evaluation requires no model, API keys, network access or separate CLI.
 
-## New in 0.7.0
+## Decimal evidence in 0.7.1
 
-AgentStepCheck now rejects numeric evidence that could make two distinct IDs match the same approval after rounding. Record large IDs as strings and use the same strings in approvals and policies. Exact integer tokens from −2⁶³ through 2⁶⁴−1 remain supported. Floating-point evidence with magnitude at least 2⁵³ is rejected, including measurements such as `1e20`. Strict imports check duplicate keys in encoded tool arguments. See the [migration guide](https://github.com/SudathTennakoon/agentstepcheck/blob/v0.7.0/docs/migration-0.7.md).
+Version 0.7.1 fixes a JSON rounding error that could let a different amount pass an approval check in 0.7.0, even in strict mode. Replay original recordings containing decimals or exponents, especially approval amounts and correlation keys. See the [migration guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/migration-0.7.md).
+
+Use integer minor units for exact amounts and strings for identifiers. Integer tokens from −2⁶³ through 2⁶⁴−1 remain exact. Floating-point evidence with magnitude at least 2⁵³ is rejected. See the [numeric contract](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/numeric-precision.md).
+
+The registry commands below target 0.7.1. If your registry does not yet list this version, run `python -m pip install ./bindings` from the repository root with Rust installed.
 
 Call `agentstepcheck.capabilities()` to discover numeric bounds and schemas. Pass `limits={"strict": True}` to `from_otlp` to check encoded arguments.
 
 ## Install
 
-Install [AgentStepCheck 0.7.0 from PyPI](https://pypi.org/project/agentstepcheck/0.7.0/) with CPython 3.10 or later. PyPI provides wheels for Windows x64, Linux x86-64 and ARM64, and both Intel and Apple Silicon Macs. A source distribution is also available. Building from source requires stable Rust and a native linker.
+Install [AgentStepCheck 0.7.1 from PyPI](https://pypi.org/project/agentstepcheck/) with CPython 3.10 or later. The wheel targets are Windows x64, Linux x86-64 and ARM64, and both Intel and Apple Silicon Macs. Building from source requires stable Rust and a native linker.
 
 ```sh
-python -m pip install agentstepcheck==0.7.0
+python -m pip install agentstepcheck==0.7.1
 ```
 
 ## Offline checks
 
-[Version 0.7.0](https://github.com/SudathTennakoon/agentstepcheck/releases/tag/v0.7.0) includes offline rule discovery, policy validation, eight JSON schemas and optional strict input checks. See the [agent guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/ai-agents.md) for a complete workflow.
+AgentStepCheck includes offline rule discovery, policy validation, eight JSON schemas and optional strict input checks. See the [agent guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/ai-agents.md) for a complete workflow.
 
 Pass the original JSON string to detect duplicate keys. Parsing it into an object first can discard duplicates. Limits apply per document and are opt-in.
 
@@ -92,7 +96,7 @@ $env:CARGO_ENCODED_RUSTFLAGS = "-Lnative=$libs"
 
 ## JavaScript and TypeScript
 
-Install the [npm package](https://www.npmjs.com/package/agentstepcheck/v/0.7.0) with `npm install agentstepcheck@0.7.0`. It includes the WebAssembly engine and TypeScript declarations. All three languages share the same trace and policy formats.
+Install the [npm package](https://www.npmjs.com/package/agentstepcheck) with `npm install agentstepcheck@0.7.1`. It includes the WebAssembly engine and TypeScript declarations. All three languages share the same trace and policy formats.
 
 To build from source, use a current stable Rust toolchain, Node.js 24 or later for the examples and npm. From the repository root, install the build tools, generate the engine and run the local examples.
 

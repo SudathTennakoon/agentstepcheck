@@ -1,4 +1,4 @@
-# Release checklist for 0.7.0
+# Release checklist for 0.7.1
 
 The workflows build and test packages. They have read-only repository permissions and contain no publishing steps.
 
@@ -7,7 +7,7 @@ The workflows build and test packages. They have read-only repository permission
 - [ ] Run the default and strict shared cases and numeric boundary checks via `tests/conformance/verify.py --schemas` with the CLI path and installed consumer directory. Confirm all eight schemas and the final JSON Lines record.
 - [ ] Sequence the archive tests and the normal CLI build when they share a target directory. The default executable omits Rig. Run extended mutations, inspect the Linux coverage report and review both Cargo audit results.
 
-- [ ] Review changes against the last released revision. Run the parity script against the committed 0.5.0 reference reports in tests/conformance/expected. Check the [migration guide](migration-0.7.md), guides and package READMEs. The preview instructions distinguish checkout features from published 0.6.0 packages.
+- [ ] Review changes against the last released revision. Run the parity script against the committed 0.5.0 reference reports in tests/conformance/expected. Check the [migration guide](migration-0.7.md), guides and package READMEs. Replay the decimal approval examples with the published 0.7.0 packages and the candidate.
 - [ ] Run the commands in [CONTRIBUTING.md](../CONTRIBUTING.md). Run `python scripts/release_checks.py` to check versions, licences and the Wasm CLI pin.
 - [ ] Build the Rust archives with `cargo package --locked --workspace --no-verify`. Immediately run `python scripts/verify_crates.py target/package`. This compiles and tests the two actual archives together using a temporary local dependency patch for the unpublished version. The script prints the scratch path.
 - [ ] Build the Python source distribution and wheels with maturin. Install from the generated archives in clean environments. Confirm `py.typed`, native modules, licences and bundled schemas.
@@ -24,4 +24,4 @@ The workflows build and test packages. They have read-only repository permission
 
 ## Draft release notes
 
-AgentStepCheck 0.7.0 rejects ambiguous large numbers before evaluation. Review measurements at or beyond ±2⁵³ and quote large identifiers at their source. The release adds offline capabilities, eight bundled schemas in total, strict embedded argument checks and ten executable agent workflows. Trace and policy document versions remain 1.0.
+AgentStepCheck 0.7.1 corrects JSON decimal parsing in both default and strict modes. Retest original recordings containing decimals or exponents, especially approval amounts and correlation keys. Integer limits, the floating-point cutoff and trace and policy versions remain unchanged.

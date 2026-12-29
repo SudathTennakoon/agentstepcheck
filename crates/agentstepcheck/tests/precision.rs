@@ -281,3 +281,143 @@ fn large_measurements_are_finite_but_ambiguous() {
         ));
     }
 }
+
+#[test]
+fn decimals_match_native_binary64_and_round_trip() {
+    for (a, b, expected) in [
+        (
+            "9007199254740991.0",
+            "9007199254740990.0",
+            Code::ApprovalMismatch,
+        ),
+        (
+            "-9007199254740991.0",
+            "-9007199254740990.0",
+            Code::ApprovalMismatch,
+        ),
+        (
+            "0.12345678901234567",
+            "0.12345678901234568",
+            Code::ApprovalMismatch,
+        ),
+        (
+            "-1.2345678901234567e-1",
+            "-1.2345678901234568e-1",
+            Code::ApprovalMismatch,
+        ),
+        ("5e-324", "1e-323", Code::ApprovalMismatch),
+        ("0.1", "0.10000000000000001", Code::Passed),
+        ("1.2345678901234567e-1", "0.12345678901234567", Code::Passed),
+        ("-0.0", "0e0", Code::Passed),
+    ] {
+        let input = approval(a, b);
+        // Use the standard library parser independently of serde_json.
+        let x = a.parse::<f64>().unwrap();
+        let y = b.parse::<f64>().unwrap();
+        assert_eq!(x == y, expected == Code::Passed);
+        let native = Trace::new(vec![Event::ToolCall(ToolCall::new(
+            "b",
+            "lookup",
+            json!({"ids":[y]}),
+        ))])
+        .unwrap();
+        for trace in [
+            Trace::from_json(&input).unwrap(),
+            Trace::from_json_with(
+                &input,
+                Limits {
+                    strict: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap(),
+            serde_json::from_str::<Trace>(&input).unwrap(),
+        ] {
+            assert_eq!(
+                trace.check(&Rule::Approved("lookup")).unwrap().code,
+                expected,
+                "{a} vs {b}"
+            );
+            assert_eq!(trace.calls().next(), native.calls().next());
+            assert_eq!(trace, Trace::from_json(&trace.to_json().unwrap()).unwrap());
+        }
+    }
+}
+
+#[test]
+fn decimal_distinctions_survive_hashing_propagation_and_correlation() {
+    use agentstepcheck::{Comparison, Flow};
+    let trace = Trace::from_json(
+        r#"{"version":"1.0","events":[
+        {"type":"tool_call","id":"a","tool":"read","args":{"n":0.12345678901234567,"i":1},
+         "success":true,"result":{"n":0.12345678901234567,"i":1}},
+        {"type":"tool_call","id":"b","tool":"pay","args":{"n":0.12345678901234568,"i":1}},
+        {"type":"tool_call","id":"c","tool":"pay","args":{"n":0.12345678901234567,"i":1}}
+    ]}"#,
+    )
+    .unwrap();
+    let flow = Flow::new("read", "/n", "pay", "/n");
+    let keyed = Flow::new("read", "/i", "pay", "/i").by("/n", "/n");
+    let report = trace
+        .evaluate(&[
+            Rule::NoDuplicateCalls,
+            Rule::UniqueBy("pay", "/n"),
+            Rule::UniqueByFields("pay", &["/n", "/i"]),
+            Rule::NoLoops {
+                repetitions: 2,
+                max_period: 1,
+            },
+            Rule::ArgumentFrom(flow),
+            Rule::ResultFrom(flow),
+            Rule::ArgumentFrom(keyed),
+            Rule::ResultFrom(keyed),
+            Rule::CompareArgument(keyed, Comparison::Eq),
+            Rule::CompareResult(keyed, Comparison::Eq),
+            Rule::Argument("pay", "/n", json!(0.12345678901234567)),
+        ])
+        .unwrap();
+    assert_eq!(
+        report.outcomes.iter().map(|o| o.code).collect::<Vec<_>>(),
+        [
+            Code::Passed,
+            Code::Passed,
+            Code::Passed,
+            Code::Passed,
+            Code::PropagationMismatch,
+            Code::PropagationMismatch,
+            Code::NoMatchingSource,
+            Code::NoMatchingSource,
+            Code::NoMatchingSource,
+            Code::NoMatchingSource,
+            Code::ArgumentMismatch,
+        ]
+    );
+    for output in [report.to_json().unwrap(), report.to_junit_xml()] {
+        assert!(!output.contains("0.123456789"));
+    }
+}
+
+#[cfg(feature = "yaml")]
+#[test]
+fn decimal_policy_expectations_agree_with_json_evidence() {
+    use agentstepcheck::policy;
+    for (a, b) in [
+        ("9007199254740991.0", "9007199254740990.0"),
+        ("0.12345678901234567", "0.12345678901234568"),
+        ("-1.2345678901234567e-1", "-1.2345678901234568e-1"),
+    ] {
+        let doc = policy::parse_yaml(&format!(
+            "version: '1.0'\nrules:\n - argument: {{tool: lookup, field: /ids/0, expected: {a}}}"
+        ))
+        .unwrap();
+        let specs = policy::validate_rules(&doc).unwrap();
+        for (value, code) in [(a, Code::Passed), (b, Code::ArgumentMismatch)] {
+            let trace = Trace::from_json(&approval(a, value)).unwrap();
+            assert_eq!(
+                trace.check(&specs[0].rule()).unwrap().code,
+                code,
+                "{a} vs {value}"
+            );
+        }
+    }
+}

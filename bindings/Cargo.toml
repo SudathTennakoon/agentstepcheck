@@ -1,6 +1,6 @@
 [package]
 name = "agentstepcheck-bindings"
-version = "0.7.0"
+version = "0.7.1"
 description = "Python and WebAssembly bindings for the local AgentStepCheck evaluator"
 repository = "https://github.com/SudathTennakoon/agentstepcheck"
 edition = "2024"

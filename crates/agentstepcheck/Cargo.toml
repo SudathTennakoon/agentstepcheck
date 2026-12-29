@@ -21,7 +21,8 @@ rig = ["dep:rig-core"]
 [dependencies]
 rig-core = { version = "0.47.2", default-features = false, optional = true }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+# Keep adjacent binary64 evidence distinct in traces and embedded arguments.
+serde_json = { version = "1", features = ["float_roundtrip"] }
 serde-saphyr = { version = "3.2", default-features = false, features = ["deserialize"], optional = true }
 thiserror = "2"
 

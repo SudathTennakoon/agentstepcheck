@@ -309,3 +309,22 @@ fn embedded_containers_have_their_own_depth_budget() {
         Err(OtlpError::Trace(Error::LimitExceeded("depth")))
     ));
 }
+
+#[test]
+fn embedded_arguments_preserve_adjacent_decimals() {
+    for strict in [false, true] {
+        let trace = bounded(
+            r#"{"n":[9007199254740991.0,9007199254740990.0]}"#,
+            agentstepcheck::Limits {
+                strict,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let call = trace.calls().next().unwrap();
+        assert_eq!(
+            call.args["n"],
+            json!([9007199254740991.0, 9007199254740990.0])
+        );
+    }
+}

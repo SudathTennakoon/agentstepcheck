@@ -37,7 +37,9 @@ Record large identifiers as strings at the source, including in approvals and po
 
 In 0.6.0, two different numeric arguments outside the native integer range can compare equal, even in strict mode. This can affect approvals, duplicate detection and cross-call matching.
 
-Version 0.7.0 accepts exact integers from −2⁶³ through 2⁶⁴−1. It rejects floating-point values with magnitude at least 2⁵³ in arguments, results and argument expectations, including nested values. At that magnitude floating point cannot distinguish every adjacent integer. Decimal and exponent forms remain binary floating point below the cutoff. This also applies to scientific notation such as `1e20`. Both default and strict validation apply the check before evaluation. The CLI reports invalid input or policy with exit code 2.
+The 0.7 series accepts exact integers from −2⁶³ through 2⁶⁴−1. It rejects floating-point values with magnitude at least 2⁵³ in arguments, results and argument expectations, including nested values. At that magnitude floating point cannot distinguish every adjacent integer. Decimal and exponent forms remain binary floating point below the cutoff. This also applies to scientific notation such as `1e20`. Both default and strict validation apply the check before evaluation. The CLI reports invalid input or policy with exit code 2.
+
+See [decimal equality](numeric-precision.md#decimal-equality-in-071) for the 0.7.1 parsing correction and examples of equivalent values.
 
 ## Usage
 
