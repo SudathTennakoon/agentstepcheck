@@ -27,6 +27,8 @@ jobs:
       - run: cargo test --locked -p agentstepcheck --no-default-features
       - run: cargo test --locked -p agentstepcheck-cli --no-default-features
       - run: cargo test --locked -p agentstepcheck --features rig --test rig
+      - run: cargo test --locked -p agentstepcheck --features yaml --test precision
+      - run: cargo test --locked -p agentstepcheck --features otlp --test otlp
       - run: cargo doc --locked --workspace --all-features --no-deps
       - run: cargo run --locked --example refund
       - run: cargo run --locked --example audit

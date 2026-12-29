@@ -4,7 +4,7 @@ Compare two schema 1.0 recordings of the same task under comparable conditions. 
 
 ## Run a comparison
 
-Install the CLI with `cargo install agentstepcheck-cli --version 0.3.1 --locked` and run these commands from `crates/agentstepcheck-cli` in the repository.
+Install the CLI with `cargo install --locked --path crates/agentstepcheck-cli` and run these commands from `crates/agentstepcheck-cli` in the repository.
 
 ```sh
 agentstepcheck compare examples/pass.json examples/pass.json -c examples/regression.yaml

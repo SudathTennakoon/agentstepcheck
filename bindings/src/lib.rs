@@ -44,6 +44,11 @@ pub fn validate_config(input: &str, settings: &str) -> Result<String, Exception>
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen)]
 #[cfg_attr(not(target_arch = "wasm32"), pyfunction)]
+pub fn capabilities() -> Result<String, Exception> {
+    encode(&catalog::capabilities().map_err(invalid)?)
+}
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen)]
+#[cfg_attr(not(target_arch = "wasm32"), pyfunction)]
 pub fn list_rules() -> Result<String, Exception> {
     encode(&catalog::rules().map_err(invalid)?)
 }
@@ -126,12 +131,17 @@ pub fn compare(
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen)]
 #[cfg_attr(not(target_arch = "wasm32"), pyfunction)]
-pub fn from_otlp(input: &str, trace_id: Option<String>) -> Result<String, Exception> {
-    let run = match trace_id {
-        Some(id) => Trace::from_otlp_json_for(input, &id),
-        None => Trace::from_otlp_json(input),
-    }
-    .map_err(invalid)?;
+pub fn from_otlp(
+    input: &str,
+    settings: &str,
+    trace_id: Option<String>,
+) -> Result<String, Exception> {
+    let run = Trace::from_otlp_json_with(input, trace_id.as_deref(), options(settings)?).map_err(
+        |error| match error {
+            agentstepcheck::OtlpError::Trace(inner) => invalid(inner.diagnostic()),
+            other => invalid(other),
+        },
+    )?;
     encode(&run)
 }
 
@@ -141,6 +151,7 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(validate, module)?)?;
     module.add_function(wrap_pyfunction!(validate_rules, module)?)?;
     module.add_function(wrap_pyfunction!(validate_config, module)?)?;
+    module.add_function(wrap_pyfunction!(capabilities, module)?)?;
     module.add_function(wrap_pyfunction!(list_rules, module)?)?;
     module.add_function(wrap_pyfunction!(schema, module)?)?;
     module.add_function(wrap_pyfunction!(evaluate, module)?)?;

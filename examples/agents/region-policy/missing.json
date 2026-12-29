@@ -1,0 +1,13 @@
+{
+  "version": "1.0",
+  "events": [
+    {
+      "type": "tool_call",
+      "id": "select",
+      "tool": "select_region",
+      "args": {
+        "location": {}
+      }
+    }
+  ]
+}

@@ -13,6 +13,8 @@ pub fn schema(name: &str) -> Option<&'static str> {
         "report" => include_str!("../schemas/report-1.0.schema.json"),
         "comparison" => include_str!("../schemas/comparison-1.0.schema.json"),
         "batch-report" => include_str!("../schemas/batch-report-1.0.schema.json"),
+        "jsonl-record" => include_str!("../schemas/jsonl-record-1.0.schema.json"),
+        "execution-error" => include_str!("../schemas/execution-error-1.0.schema.json"),
         _ => return None,
     })
 }
@@ -65,4 +67,24 @@ pub fn rules() -> serde_json::Result<Vec<RuleInfo>> {
             })
         })
         .collect()
+}
+
+/// Machine-readable evaluator capabilities. Decimal strings preserve numeric
+/// bounds for consumers whose default numeric type is binary64.
+pub fn capabilities() -> Result<Value, serde_json::Error> {
+    Ok(serde_json::json!({
+        "version": env!("CARGO_PKG_VERSION"),
+        "trace_versions": [crate::VERSION],
+        "policy_versions": ["1.0"],
+        "builtin_rules": rules()?.len(),
+        "strict_validation": true,
+        "offline": true,
+        "schemas": ["trace", "rules", "regression", "report", "comparison",
+                    "batch-report", "execution-error", "jsonl-record"],
+        "numeric_limits": {
+            "minimum_integer": i64::MIN.to_string(),
+            "maximum_integer": u64::MAX.to_string(),
+            "maximum_safe_float_integer": crate::numbers::MAX_SAFE_FLOAT_INTEGER.to_string()
+        }
+    }))
 }

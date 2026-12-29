@@ -4,6 +4,14 @@
 
 AgentStepCheck checks recorded AI agent behaviour against YAML rules. Use it in a terminal or CI to catch unapproved refunds, repeated actions and budget overruns. Checks run locally and never execute the recorded tools.
 
+## 0.7.0 development preview
+
+Keep large IDs as strings from the recorder through approvals and policies. Exact integer tokens from −2⁶³ through 2⁶⁴−1 remain supported. Floating-point evidence with magnitude at least 2⁵³ is rejected, including measurements such as `1e20`. Strict imports check duplicate keys in encoded tool arguments. See the [migration guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/migration-0.7.md).
+
+Use `agentstepcheck capabilities --format json` to discover limits and schemas. A numeric range failure returns exit 2 with `InvalidTrace` and can include the `IntegerOutOfRange` reason.
+
+The registry install commands below use the published 0.6.0 packages.
+
 ## New in 0.6.0
 
 [AgentStepCheck 0.6.0](https://github.com/SudathTennakoon/agentstepcheck/releases/tag/v0.6.0) is available on crates.io, PyPI and npm. You can now explore all 22 rules offline, validate policies before running a trace and stream batch reports as JSON Lines. Version 1.0 traces and policies, existing CLI exit codes and report formats remain supported.

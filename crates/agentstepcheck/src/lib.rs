@@ -7,6 +7,11 @@
 //! The [`policy`] module decodes versioned rule and regression documents.
 //! Enable `yaml` to read the same policy files as the CLI.
 //!
+//! Use [`catalog::capabilities`] to discover the numeric bounds. Record
+//! identifiers as strings at the source. Argument and result integer tokens
+//! must fit i64 or u64. Float magnitudes must be below 2^53. Strict imports
+//! check duplicate keys in JSON-encoded tool arguments as well as the export.
+//!
 //! ```
 //! use agentstepcheck::{Rule, Trace};
 //! let trace = Trace::from_json(r#"{
@@ -34,6 +39,7 @@ mod event;
 mod flow;
 mod junit;
 mod limits;
+mod numbers;
 #[cfg(feature = "otlp")]
 mod otlp;
 pub mod policy;

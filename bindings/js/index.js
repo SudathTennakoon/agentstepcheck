@@ -52,6 +52,10 @@ export function validateConfig(policy, limits) {
   return decode(engine.validate_config(encode(policy), settings(limits)));
 }
 
+export function capabilities() {
+  return decode(engine.capabilities());
+}
+
 export function listRules() {
   return decode(engine.list_rules());
 }
@@ -108,13 +112,13 @@ export function compareJunit(baseline, candidate, policy, limits) {
   return comparison(baseline, candidate, policy, true, limits);
 }
 
-export function fromOtlpJson(document, traceId) {
+export function fromOtlpJson(document, traceId, limits) {
   if (traceId !== undefined && typeof traceId !== "string") {
     throw new TypeError("Expected a hexadecimal trace ID");
   }
-  return engine.from_otlp(encode(document), traceId);
+  return engine.from_otlp(encode(document), settings(limits), traceId);
 }
 
-export function fromOtlp(document, traceId) {
-  return decode(fromOtlpJson(document, traceId));
+export function fromOtlp(document, traceId, limits) {
+  return decode(fromOtlpJson(document, traceId, limits));
 }

@@ -3,10 +3,14 @@
 <title>AgentStepCheck browser smoke test</title>
 <body>Loading the packaged evaluator…</body>
 <script type="module">
-  import { evaluate, listRules, validateRules } from "../index.js";
+  import { capabilities, evaluate, listRules, validate, validateRules } from "../index.js";
   const policy = {version: "1.0", rules: [{called: {tool: "lookup"}}]};
   const result = evaluate({version: "1.0", events: []}, policy, {strict: true});
-  if (listRules().length === 22 && validateRules(policy).rules === 1 &&
+  const raw = '{"version":"1.0","events":[{"type":"tool_call","id":"a","tool":"lookup","args":{"n":18446744073709551616}}]}';
+  let rejected = false;
+  try { validate(raw); } catch (error) { rejected = /integer range/.test(error.message); }
+  if (rejected && capabilities().numeric_limits.maximum_integer === "18446744073709551615" &&
+      listRules().length === 22 && validateRules(policy).rules === 1 &&
       !result.passed && result.outcomes[0].code === "NotCalled") {
     document.body.dataset.result = "passed";
   }

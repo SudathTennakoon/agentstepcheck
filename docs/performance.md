@@ -2,7 +2,23 @@
 
 Run `cargo bench --locked -p agentstepcheck --bench traces` in a quiet release environment. Set `ASC_STRESS=1` to include one million calls if memory permits. The benchmark warms each operation once. Its fixtures use 16 tool names, integer order IDs and explicit success. The full policy includes decisive early failures and missing evidence. The loop benchmark uses repeated identical calls with repetitions equal to trace size.
 
-## Local development sample
+## 0.7 preview comparison
+
+The Windows x64 GNU comparison used Rust 1.101.0, the same benchmark harness on the 0.6.0 code at `c283279` and the 0.7.0 working tree, and three alternating runs at 100,000 calls. The table shows medians in milliseconds. Each sample has one timed iteration after warmup.
+
+| Operation | 0.6.0 | 0.7.0 |
+|---|---:|---:|
+| Parse | 106.85 | 116.25 |
+| Strict parse | 167.19 | 171.50 |
+| Four rules | 65.32 | 64.61 |
+| All 22 with selective redaction | 168.90 | 168.23 |
+| Compare | 6.05 | 5.81 |
+
+Parsing now traverses numeric evidence before accepting each event. The ordinary parse median was about 9% higher. The strict parse median rose about 3%. Evaluation times varied between samples. These measurements describe this workload and do not predict performance on other machines.
+
+A separate development stress run with one million calls measured 1.44 s for parsing, 2.26 s for strict parsing and 2.52 s for all 22 rules. Peak working set for the benchmark process was about 1.68 GiB, including fixture construction and comparison. The harness releases serialized input and loop fixtures before building the comparison baseline.
+
+## 0.6 local development sample
 
 These measurements came from a Windows x64 GNU build with Rust 1.101.0. They illustrate relative work on synthetic traces. At 100,000 calls the benchmark measures a single iteration after warmup. Timing varies with workload and system activity.
 

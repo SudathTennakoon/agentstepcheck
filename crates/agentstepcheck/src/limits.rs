@@ -41,6 +41,25 @@ impl Limits {
         Ok(())
     }
 
+    /// An import or encoded argument object isn't a native trace. A field named
+    /// "events" there is user data. Count only the converted tool calls.
+    #[cfg(any(feature = "otlp", feature = "rig"))]
+    pub(crate) fn check_import(self, input: &str) -> Result<(), Error> {
+        Self {
+            max_events: None,
+            ..self
+        }
+        .check_json(input)
+    }
+
+    #[cfg(any(feature = "otlp", feature = "rig"))]
+    pub(crate) fn check_import_count(self, count: usize) -> Result<(), Error> {
+        if self.max_events.is_some_and(|max| count > max) {
+            return Err(Error::LimitExceeded("events"));
+        }
+        Ok(())
+    }
+
     /// Check a JSON document before decoding. The optional scan never builds a second JSON tree.
     pub fn check_json(self, input: &str) -> Result<(), Error> {
         self.check_size(input.len())?;

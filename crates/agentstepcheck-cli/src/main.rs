@@ -62,6 +62,11 @@ impl From<InputOptions> for Limits {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Discover supported formats, numeric bounds and engine version offline.
+    Capabilities {
+        #[arg(long, value_enum, default_value_t = ValidationFormat::Text)]
+        format: ValidationFormat,
+    },
     /// List built-in rules and their parameter schemas.
     Rules {
         #[arg(long, value_enum, default_value_t = ValidationFormat::Text)]
@@ -73,7 +78,7 @@ enum Command {
         #[arg(long, value_enum, default_value_t = ValidationFormat::Text)]
         format: ValidationFormat,
     },
-    /// Print a bundled JSON Schema (trace, rules, regression, report, comparison or batch-report).
+    /// Print a bundled JSON Schema. See capabilities for the list.
     Schema { name: String },
     /// Validate a YAML rules policy without a recording.
     ValidateRules {
@@ -179,7 +184,11 @@ enum Error {
         source: config::ConfigError,
     },
     #[error("{path}: {message}")]
-    Trace { path: PathBuf, message: String },
+    Trace {
+        path: PathBuf,
+        message: String,
+        reason: Option<&'static str>,
+    },
     #[error("{0}: no JSON trace files found")]
     Empty(PathBuf),
     #[error("{0}: expected a regular file or directory")]
@@ -208,6 +217,13 @@ impl Error {
             Self::Output(_) | Self::Json(_) => ("io", "OutputError"),
         };
         let mut value = serde_json::json!({"error":{"category":category,"code":code,"message":self.to_string()}});
+        if let Self::Trace {
+            reason: Some(reason),
+            ..
+        } = self
+        {
+            value["error"]["reason"] = (*reason).into();
+        }
         if let Self::Config {
             source: config::ConfigError::Rule { index, .. },
             ..
@@ -232,6 +248,7 @@ fn read_trace(path: &Path, limits: Limits) -> Result<Trace, Error> {
         let message = error.diagnostic();
         Error::Trace {
             path: path.to_owned(),
+            reason: trace_reason(&error),
             message,
         }
     })
@@ -526,33 +543,39 @@ fn read_input(path: &Path, limits: Limits) -> Result<String, Error> {
     })
 }
 
-fn import<E: std::fmt::Display>(
+fn trace_reason(error: &agentstepcheck::Error) -> Option<&'static str> {
+    use agentstepcheck::Error;
+    match error {
+        Error::IntegerOutOfRange => Some("IntegerOutOfRange"),
+        Error::DuplicateKey => Some("DuplicateKey"),
+        Error::LimitExceeded(_) => Some("LimitExceeded"),
+        _ => None,
+    }
+}
+
+fn import_error(input: &Path, error: agentstepcheck::Error) -> Error {
+    match error {
+        agentstepcheck::Error::LimitExceeded(_) | agentstepcheck::Error::DuplicateKey => {
+            error.into()
+        }
+        _ => Error::Trace {
+            path: input.to_owned(),
+            reason: trace_reason(&error),
+            message: error.diagnostic(),
+        },
+    }
+}
+
+fn import(
     limits: Limits,
     input: &Path,
     output: &Path,
     out: &mut impl Write,
-    convert: impl FnOnce(&str) -> Result<Trace, E>,
+    convert: impl FnOnce(&str) -> Result<Trace, Error>,
 ) -> Result<(), Error> {
     let source = read_input(input, limits)?;
-    limits.check_json(&source).map_err(|e| match e {
-        agentstepcheck::Error::Json(_) => Error::Trace {
-            path: input.to_owned(),
-            message: "invalid import JSON".into(),
-        },
-        other => other.into(),
-    })?;
-    let trace = convert(&source).map_err(|error| Error::Trace {
-        path: input.to_owned(),
-        message: error.to_string(),
-    })?;
-    // Validate and serialize before opening the destination. Never
-    // overwrite a recording or print the converted payload to stdout.
-    if limits
-        .max_events
-        .is_some_and(|max| trace.events().len() > max)
-    {
-        return Err(agentstepcheck::Error::LimitExceeded("events").into());
-    }
+    let trace = convert(&source)?;
+    // Validate and serialize before opening the destination.
     let data = trace.to_json()?;
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
@@ -582,6 +605,15 @@ fn run(limits: Limits, command: Command, out: &mut impl Write) -> Result<ExitCod
             "{}",
             agentstepcheck::catalog::schema(&name).ok_or(Error::UnknownSchema)?
         )?,
+        Command::Capabilities { format } => {
+            let info = agentstepcheck::catalog::capabilities()?;
+            match format {
+                ValidationFormat::Json => json(out, &info)?,
+                ValidationFormat::Text => {
+                    writeln!(out, "{}", serde_json::to_string_pretty(&info)?)?
+                }
+            }
+        }
         Command::Rules { format } => {
             let rules = agentstepcheck::catalog::rules()?;
             match format {
@@ -645,16 +677,29 @@ fn run(limits: Limits, command: Command, out: &mut impl Write) -> Result<ExitCod
             }
         }
         #[cfg(feature = "rig")]
-        Command::ImportRig { input, output } => {
-            import(limits, &input, &output, out, Trace::from_rig_json)?
-        }
+        Command::ImportRig { input, output } => import(limits, &input, &output, out, |source| {
+            Trace::from_rig_json_with(source, limits).map_err(|e| match e {
+                agentstepcheck::RigError::Trace(inner) => import_error(&input, inner),
+                other => Error::Trace {
+                    path: input.clone(),
+                    reason: None,
+                    message: other.to_string(),
+                },
+            })
+        })?,
         Command::ImportOtlp {
             input,
             output,
             trace_id,
-        } => import(limits, &input, &output, out, |source| match trace_id {
-            Some(id) => Trace::from_otlp_json_for(source, &id),
-            None => Trace::from_otlp_json(source),
+        } => import(limits, &input, &output, out, |source| {
+            Trace::from_otlp_json_with(source, trace_id.as_deref(), limits).map_err(|e| match e {
+                agentstepcheck::OtlpError::Trace(inner) => import_error(&input, inner),
+                other => Error::Trace {
+                    path: input.clone(),
+                    reason: None,
+                    message: other.to_string(),
+                },
+            })
         })?,
         Command::Check {
             input,

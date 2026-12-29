@@ -1,0 +1,3 @@
+version: "1.0"
+rules:
+  - argument: {tool: select_region, field: /location/region, expected: west}

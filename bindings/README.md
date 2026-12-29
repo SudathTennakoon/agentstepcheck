@@ -4,6 +4,14 @@
 
 Check recorded tool calls against 22 built-in rules and compare new runs with a baseline. AgentStepCheck runs the Rust evaluator locally through PyO3. Evaluation requires no model, API keys, network access or separate CLI.
 
+## 0.7.0 development preview
+
+Keep large IDs as strings from the recorder through approvals and policies. Exact integer tokens from −2⁶³ through 2⁶⁴−1 remain supported. Floating-point evidence with magnitude at least 2⁵³ is rejected, including measurements such as `1e20`. Strict imports check duplicate keys in encoded tool arguments. See the [migration guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/migration-0.7.md).
+
+Call `agentstepcheck.capabilities()` to discover numeric bounds and schemas. Pass `limits={"strict": True}` to `from_otlp` to check encoded arguments.
+
+The registry install commands below use the published 0.6.0 packages.
+
 ## Install
 
 Install [AgentStepCheck 0.6.0 from PyPI](https://pypi.org/project/agentstepcheck/0.6.0/) with CPython 3.10 or later. PyPI provides wheels for Windows x64, Linux x86-64 and ARM64, and both Intel and Apple Silicon Macs. A source distribution is also available. Building from source requires stable Rust and a native linker.

@@ -8,6 +8,23 @@ from . import _native
 Document = str | dict[str, Any]
 
 
+class NumericLimits(TypedDict):
+    minimum_integer: str
+    maximum_integer: str
+    maximum_safe_float_integer: str
+
+
+class Capabilities(TypedDict):
+    version: str
+    trace_versions: list[str]
+    policy_versions: list[str]
+    builtin_rules: int
+    offline: bool
+    strict_validation: bool
+    schemas: list[str]
+    numeric_limits: NumericLimits
+
+
 class Limits(TypedDict, total=False):
     strict: bool
     max_input_bytes: int
@@ -117,6 +134,11 @@ def validate_config(policy: Document, *, limits: Limits | None = None) -> ValidC
     return json.loads(_native.validate_config(_encode(policy), _settings(limits)))
 
 
+def capabilities() -> Capabilities:
+    """Discover the installed engine's schemas, numeric bounds and version."""
+    return json.loads(_native.capabilities())
+
+
 def list_rules() -> list[RuleInfo]:
     """Return all built-in rules and their parameter schemas."""
     return json.loads(_native.list_rules())
@@ -177,6 +199,6 @@ def compare_junit(baseline: Document, candidate: Document, policy: Document | No
     return _compare(baseline, candidate, policy, True, limits)
 
 
-def from_otlp(export: Document, trace_id: str | None = None) -> dict[str, Any]:
+def from_otlp(export: Document, trace_id: str | None = None, *, limits: Limits | None = None) -> dict[str, Any]:
     """Convert OTLP/JSON into a native trace, including sensitive arguments and results."""
-    return json.loads(_native.from_otlp(_encode(export), trace_id))
+    return json.loads(_native.from_otlp(_encode(export), _settings(limits), trace_id))

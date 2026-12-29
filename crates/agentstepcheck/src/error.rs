@@ -4,6 +4,11 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum Error {
+    /// An argument or result could contain an integer rounded during decoding.
+    #[error(
+        "number outside the exact integer range for its representation, use a string for large identifiers"
+    )]
+    IntegerOutOfRange,
     /// A JSON object repeated a key in strict mode.
     #[error("duplicate JSON object key")]
     DuplicateKey,

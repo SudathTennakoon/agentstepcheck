@@ -25,6 +25,29 @@ def policy(*rules):
 
 
 class BindingTests(unittest.TestCase):
+    def test_exact_record_ids_and_oversized_integer_evidence(self):
+        approval = {"type": "approval", "id": "review", "call_id": "call",
+                    "decision": "approved", "tool": "lookup"}
+        call = {"type": "tool_call", "id": "call", "tool": "lookup"}
+        checks = policy({"approved": {"tool": "lookup"}})
+
+        def recording(a, b):
+            return dict(EMPTY, events=[dict(approval, args={"record_id": a}),
+                                       dict(call, args={"record_id": b})])
+
+        for value in (2**64, -(2**63) - 2, 10**50):
+            trace = recording(value, value + 1)
+            for source in (trace, json.dumps(trace)):
+                for strict in (True, False):
+                    with self.assertRaisesRegex(ValueError, "integer range") as failure:
+                        asc.evaluate(source, checks, limits={"strict": strict})
+                    self.assertNotIn(str(value), str(failure.exception))
+            safe = recording(str(value), str(value + 1))
+            self.assertEqual(asc.evaluate(safe, checks)["outcomes"][0]["code"], "ApprovalMismatch")
+        for value in (2**53, 2**64 - 2, -(2**63)):
+            self.assertEqual(asc.evaluate(recording(value, value + 1), checks)["outcomes"][0]["code"],
+                             "ApprovalMismatch")
+
     def test_metadata_and_all_builtin_rules(self):
         self.assertEqual(asc.validate(GOOD), {
             "version": "1.0", "agent": "support", "events": 3, "calls": 2,
@@ -110,8 +133,34 @@ class BindingTests(unittest.TestCase):
 
 
 class DiscoveryTests(unittest.TestCase):
+    def test_numeric_contract(self):
+        meta = asc.capabilities()
+        self.assertEqual(meta["builtin_rules"], len(asc.list_rules()))
+        self.assertTrue(meta["offline"] and meta["strict_validation"])
+        self.assertEqual(len(meta["schemas"]), 8)
+        self.assertEqual(meta["numeric_limits"], {
+            "minimum_integer": str(-2**63), "maximum_integer": str(2**64 - 1),
+            "maximum_safe_float_integer": str(2**53 - 1),
+        })
+
+    def test_import_limits(self):
+        data = json.loads(fixture("otlp/refund.json"))
+        for limits in ({"max_depth": 1}, {"max_input_bytes": 4}, {"max_events": 1}):
+            with self.assertRaises(ValueError):
+                asc.from_otlp(data, limits=limits)
+        args = data["resourceSpans"][0]["scopeSpans"][0]["spans"][0]["attributes"][2]
+        args["value"]["stringValue"] = r'{"secret":1,"\u0073ecret":2}'
+        self.assertEqual(len(asc.from_otlp(data)["events"]), 2)
+        with self.assertRaisesRegex(ValueError, "duplicate") as err:
+            asc.from_otlp(data, limits={"strict": True})
+        self.assertNotIn("secret", str(err.exception))
+
+    def test_oversized_policy(self):
+        with self.assertRaises(ValueError):
+            asc.validate_rules(policy({"argument": {"tool": "a", "field": "/x", "expected": 2**64}}))
+
     def test_schemas(self):
-        for name in ("trace", "rules", "regression", "report", "comparison", "batch-report"):
+        for name in asc.capabilities()["schemas"]:
             self.assertEqual(asc.schema(name)["type"], "object")
         with self.assertRaises(ValueError):
             asc.schema("invalid")
@@ -153,6 +202,31 @@ def catalog_case(info):
         self.assertEqual(outcome["rule"], info["name"])
         self.assertIn(outcome["code"], info["diagnostic_codes"])
     return check
+
+
+def numeric_case(token, accepted):
+    def check(self):
+        raw = ('{"version":"1.0","events":[{"type":"tool_call","id":"a","tool":"read",'
+               '"args":{"record_id":[' + token + ']}}]}')
+        for strict in (True, False):
+            if accepted:
+                self.assertEqual(asc.validate(raw, limits={"strict": strict})["calls"], 1)
+            else:
+                with self.assertRaises(ValueError) as err:
+                    asc.validate(raw, limits={"strict": strict})
+                self.assertNotIn("record_id", str(err.exception))
+    return check
+
+
+for token, accepted in [
+    ("-9223372036854775808", True), ("18446744073709551615", True),
+    ("9007199254740991.0", True), ("1e15", True), ("-0.0", True),
+    ('"18446744073709551616"', True), ("9007199254740993", True),
+    ("-9223372036854775809", False), ("18446744073709551616", False),
+    ("9007199254740992.0", False), ("-9007199254740993e0", False),
+    ("1e20", False), ("-1e20", False), ("1e9999", False),
+]:
+    setattr(DiscoveryTests, "test_numeric_" + token, numeric_case(token, accepted))
 
 
 for entry in asc.list_rules():

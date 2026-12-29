@@ -54,6 +54,89 @@ impl Drop for Sandbox {
 }
 
 #[test]
+fn capabilities_are_offline_and_complete() {
+    let dir = Sandbox::new();
+    let output = dir.run(&["capabilities", "--format", "json"], 0);
+    let caps: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(caps, agentstepcheck::catalog::capabilities().unwrap());
+    assert_eq!(caps["version"], env!("CARGO_PKG_VERSION"));
+    for name in caps["schemas"].as_array().unwrap() {
+        let key = name.as_str().unwrap();
+        let output = dir.run(&["schema", key], 0);
+        assert_eq!(
+            output.stdout,
+            agentstepcheck::catalog::schema(key).unwrap().as_bytes()
+        );
+    }
+}
+
+#[test]
+fn invalid_numbers_in_a_batch_take_precedence_and_stay_private() {
+    let dir = Sandbox::new();
+    dir.put(
+        "rules.yaml",
+        "version: '1.0'\nrules:\n  - called: {tool: read}\n",
+    );
+    dir.put("a.json", EMPTY);
+    dir.put("b.json",r#"{"version":"1.0","events":[{"type":"tool_call","id":"e","tool":"read","args":{"private_key":18446744073709551617}}]}"#);
+    for format in ["jsonl", "junit", "json", "text"] {
+        let out = dir.run(&["check", ".", "--format", format], 2);
+        let text = String::from_utf8(out.stdout).unwrap();
+        assert!(!text.contains("private_key") && !text.contains("18446744073709551617"));
+        if format == "jsonl" {
+            let last: Value = serde_json::from_str(text.lines().last().unwrap()).unwrap();
+            assert_eq!(last["invalid"], 1);
+            assert_eq!(last["summary"]["failed"], 1);
+        }
+    }
+}
+
+#[test]
+fn strict_otlp_rejects_embedded_duplicates_before_creating_output() {
+    let dir = Sandbox::new();
+    let mut doc: Value = serde_json::from_str(OTLP).unwrap();
+    doc["resourceSpans"][0]["scopeSpans"][0]["spans"][0]["attributes"][2]["value"]["stringValue"] =
+        json!(r#"{"private_key":0,"private_key":1}"#);
+    dir.put("input", &doc.to_string());
+    let result = dir.run(&["import-otlp", "input", "--strict", "-o", "out"], 2);
+    assert!(!dir.0.join("out").exists());
+    assert!(
+        !String::from_utf8(result.stderr)
+            .unwrap()
+            .contains("private_key")
+    );
+}
+
+#[test]
+fn oversized_numbers_fail_as_input_errors_without_disclosing_evidence() {
+    let dir = Sandbox::new();
+    dir.put(
+        "rules.yaml",
+        "version: '1.0'\nrules:\n  - no_duplicate_calls: {}\n",
+    );
+    dir.put(
+        "trace.json",
+        r#"{"version":"1.0","events":[
+        {"type":"tool_call","id":"a","tool":"lookup","args":{"private":18446744073709551616}},
+        {"type":"tool_call","id":"b","tool":"lookup","args":{"private":18446744073709551617}}
+    ]}"#,
+    );
+    for action in ["validate", "check"] {
+        let output = dir.run(
+            &[action, "trace.json", "--strict", "--error-format", "json"],
+            2,
+        );
+        assert!(output.stdout.is_empty());
+        let err: Value = serde_json::from_slice(&output.stderr).unwrap();
+        assert_eq!(err["error"]["code"], "InvalidTrace");
+        assert_eq!(err["error"]["reason"], "IntegerOutOfRange");
+        let message = err["error"]["message"].as_str().unwrap();
+        assert!(message.contains("integer range"));
+        assert!(!message.contains("private") && !message.contains("1844674407370955161"));
+    }
+}
+
+#[test]
 fn command_help_version_and_usage_errors() {
     let dir = Sandbox::new();
     let help = dir.run(&["--help"], 0);

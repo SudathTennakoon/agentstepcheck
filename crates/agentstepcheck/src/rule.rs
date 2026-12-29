@@ -101,6 +101,9 @@ impl Rule<'_> {
                 }
                 a
             }
+            Self::Argument(_, _, expected) if crate::numbers::ambiguous(expected) => {
+                return Err(Error::IntegerOutOfRange);
+            }
             Self::Argument(tool, field, _) | Self::UniqueBy(tool, field) => {
                 if !valid_pointer(field) {
                     return Err(invalid("invalid JSON Pointer"));

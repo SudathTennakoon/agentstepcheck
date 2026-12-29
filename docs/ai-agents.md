@@ -1,11 +1,12 @@
 # Use AgentStepCheck in a coding agent
 
-Build the 0.6 CLI from this checkout with `cargo install --locked --path crates/agentstepcheck-cli`. The commands below run from the repository root. Check the installed version first. The discovery and policy validation commands require 0.6.
+Build the 0.7 CLI from this checkout with `cargo install --locked --path crates/agentstepcheck-cli`. The commands below run from the repository root. Check the installed version first. Capability discovery requires 0.7. Read numeric bounds as decimal strings. Pass original JSON through unchanged. If validation reports `IntegerOutOfRange`, request a fresh recording with string identifiers. Preserve the underlying approval evidence.
 
 ## Evaluate a recording
 
 ```sh
 agentstepcheck --version
+agentstepcheck capabilities --format json
 agentstepcheck rules --format json
 agentstepcheck explain success --format json
 agentstepcheck schema trace

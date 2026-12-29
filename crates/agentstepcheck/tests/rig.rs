@@ -1,6 +1,6 @@
 #![cfg(feature = "rig")]
 
-use agentstepcheck::{RegressionPolicy, RigError, Rule, Trace, Usage};
+use agentstepcheck::{Error, RegressionPolicy, RigError, Rule, Trace, Usage};
 use rig_core::completion::{CompletionRequest, CompletionResponse, Message, Usage as RigUsage};
 use rig_core::effect::{
     Answered, Disposition, EffectId, EffectKind, EffectRecord, model_key, tool_key,
@@ -29,6 +29,19 @@ fn lookup(id: u64) -> EffectRecord {
         "lookup",
         ToolResult::success(ToolOutput::json(json!({"paid": 500}))),
     )
+}
+
+#[test]
+fn embedded_arguments_cannot_silently_round_identifiers() {
+    let mut record = lookup(1);
+    let EffectKind::ToolCall { args, .. } = &mut record.kind else {
+        unreachable!()
+    };
+    *args = r#"{"id":18446744073709551617}"#.into();
+    assert!(matches!(
+        Trace::from_rig_records(&[record]),
+        Err(RigError::Trace(agentstepcheck::Error::IntegerOutOfRange))
+    ));
 }
 
 fn completion(id: u64, input: Option<u64>, output: Option<u64>) -> EffectRecord {
@@ -413,4 +426,56 @@ fn rejects_invalid_wire_shapes_and_unsupported_arguments_without_echoing_them() 
         assert!(matches!(err, RigError::InvalidRecord { index: 1, .. }));
         assert!(!format!("{err:?}").contains("private-id"));
     }
+}
+
+fn bounded(json: &str, limits: agentstepcheck::Limits) -> Result<Trace, RigError> {
+    let mut record = lookup(1);
+    let EffectKind::ToolCall { args, .. } = &mut record.kind else {
+        unreachable!()
+    };
+    *args = json.into();
+    let input = serde_json::to_string(&[record]).unwrap();
+    Trace::from_rig_json_with(&input, limits)
+}
+
+#[test]
+fn strict_import_checks_escaped_keys_inside_argument_strings() {
+    let input = r#"{"x":[{"id":1,"\u0069d":2}]}"#;
+    bounded(input, Default::default()).unwrap();
+    let limits = agentstepcheck::Limits {
+        strict: true,
+        ..Default::default()
+    };
+    assert!(matches!(
+        bounded(input, limits),
+        Err(RigError::Trace(Error::DuplicateKey))
+    ));
+}
+
+#[test]
+fn import_counts_only_real_calls() {
+    let mut limits = agentstepcheck::Limits {
+        max_events: Some(1),
+        ..Default::default()
+    };
+    bounded(r#"{"events":[1,2,3]}"#, limits).unwrap();
+    limits.max_events = Some(0);
+    assert!(matches!(
+        bounded("{}", limits),
+        Err(RigError::Trace(Error::LimitExceeded("events")))
+    ));
+}
+
+#[test]
+fn embedded_containers_have_their_own_depth_budget() {
+    let limits = agentstepcheck::Limits {
+        max_depth: Some(20),
+        ..Default::default()
+    };
+    bounded("{}", limits).unwrap();
+    let input = format!(r#"{{"deep":{}0{}}}"#, "[".repeat(21), "]".repeat(21));
+    assert!(matches!(
+        bounded(&input, limits),
+        Err(RigError::Trace(Error::LimitExceeded("depth")))
+    ));
 }

@@ -1,0 +1,23 @@
+{
+  "version": "1.0",
+  "events": [
+    {
+      "type": "approval",
+      "id": "review",
+      "decision": "approved",
+      "call_id": "transfer",
+      "tool": "transfer",
+      "args": {
+        "account": "18446744073709551616"
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "transfer",
+      "tool": "transfer",
+      "args": {
+        "account": "18446744073709551616"
+      }
+    }
+  ]
+}

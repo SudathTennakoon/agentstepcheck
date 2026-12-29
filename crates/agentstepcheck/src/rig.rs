@@ -5,7 +5,7 @@ use rig_core::effect::{Answered, Disposition, EffectKind, EffectRecord};
 use rig_core::serve::RecordBuffer;
 use serde_json::Value;
 
-use crate::{Event, ToolCall, Trace, Usage};
+use crate::{Event, Limits, ToolCall, Trace, Usage};
 
 /// Rig import errors omit prompts, arguments, result values and provider errors.
 #[derive(Debug, thiserror::Error)]
@@ -54,13 +54,25 @@ impl Trace {
     /// The array must use the Rig 0.47 effect record format, in dispatch order.
     /// No handler, provider or replay engine runs during conversion.
     pub fn from_rig_json(json: &str) -> Result<Self, RigError> {
+        Self::from_rig_json_with(json, Limits::default())
+    }
+
+    /// Apply import limits to the record array and encoded tool arguments.
+    pub fn from_rig_json_with(json: &str, limits: Limits) -> Result<Self, RigError> {
+        limits.check_import(json).map_err(|e| match e {
+            crate::Error::Json(e) => RigError::InvalidDocument {
+                line: e.line(),
+                column: e.column(),
+            },
+            other => other.into(),
+        })?;
         let records = serde_json::from_str::<Vec<EffectRecord>>(json).map_err(|error| {
             RigError::InvalidDocument {
                 line: error.line(),
                 column: error.column(),
             }
         })?;
-        Self::from_rig_records(&records)
+        Self::from_rig_records_with(&records, limits)
     }
 
     /// Convert one Rig run in dispatch order. Supply the entire recording,
@@ -89,6 +101,14 @@ impl Trace {
     /// # Ok::<(), agentstepcheck::RigError>(())
     /// ```
     pub fn from_rig_records(records: &[EffectRecord]) -> Result<Self, RigError> {
+        Self::from_rig_records_with(records, Limits::default())
+    }
+
+    /// Apply limits to encoded arguments and the number of converted calls.
+    pub fn from_rig_records_with(
+        records: &[EffectRecord],
+        limits: Limits,
+    ) -> Result<Self, RigError> {
         let first = records.first().ok_or(RigError::Empty)?;
         let mut ids = HashSet::with_capacity(records.len());
         let mut events = Vec::new();
@@ -112,7 +132,8 @@ impl Trace {
 
             match &record.kind {
                 EffectKind::ToolCall { name, args } => {
-                    if let Some(call) = tool_call(index, record, name, args)? {
+                    if let Some(call) = tool_call(index, record, name, args, limits)? {
+                        limits.check_import_count(events.len() + 1)?;
                         events.push(Event::ToolCall(call));
                     }
                 }
@@ -168,6 +189,7 @@ fn tool_call(
     record: &EffectRecord,
     name: &str,
     args: &str,
+    limits: Limits,
 ) -> Result<Option<ToolCall>, RigError> {
     let invalid = |reason| RigError::InvalidRecord { index, reason };
     let (success, result) = match record.disposition {
@@ -193,6 +215,10 @@ fn tool_call(
     if name.trim().is_empty() {
         return Err(invalid("blank tool name"));
     }
+    limits.check_import(args).map_err(|e| match e {
+        crate::Error::Json(_) => invalid("invalid tool arguments JSON"),
+        other => other.into(),
+    })?;
     let args = serde_json::from_str::<Value>(args)
         .ok()
         .filter(Value::is_object)

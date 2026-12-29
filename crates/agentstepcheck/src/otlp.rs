@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
-use crate::{Event, ToolCall, Trace};
+use crate::{Event, Limits, ToolCall, Trace};
 
 /// Import errors omit attribute values and parser snippets. A duplicate
 /// event error can identify the offending hexadecimal span ID.
@@ -154,16 +154,8 @@ fn decode(value: &Value) -> Option<Value> {
     }
 }
 
-fn arguments(value: &Value) -> Option<Value> {
-    let args = match string(value) {
-        Some(json) => serde_json::from_str(json).ok()?,
-        None => decode(value)?,
-    };
-    args.is_object().then_some(args)
-}
-
 impl Span {
-    fn tool(&self, index: usize) -> Result<Option<(u64, ToolCall)>, OtlpError> {
+    fn tool(&self, index: usize, limits: Limits) -> Result<Option<(u64, ToolCall)>, OtlpError> {
         let invalid = |reason| OtlpError::InvalidSpan { index, reason };
         let mut attrs = HashMap::new();
         for attr in &self.attributes {
@@ -191,10 +183,21 @@ impl Span {
             .get("gen_ai.tool.name")
             .and_then(|v| string(v))
             .ok_or_else(|| invalid("missing or invalid gen_ai.tool.name"))?;
-        let args = attrs
-            .get("gen_ai.tool.call.arguments")
-            .and_then(|v| arguments(v))
-            .ok_or_else(|| invalid("gen_ai.tool.call.arguments must contain a recorded object"))?;
+        let args = match attrs.get("gen_ai.tool.call.arguments") {
+            Some(value) => match string(value) {
+                Some(json) => {
+                    limits.check_import(json).map_err(|e| match e {
+                        crate::Error::Json(_) => invalid("invalid tool arguments JSON"),
+                        other => other.into(),
+                    })?;
+                    serde_json::from_str(json).ok()
+                }
+                None => decode(value),
+            },
+            None => None,
+        }
+        .filter(Value::is_object)
+        .ok_or_else(|| invalid("gen_ai.tool.call.arguments must contain a recorded object"))?;
         let mut call = ToolCall::new(self.span_id.to_ascii_lowercase(), name, args);
         if let Some(result) = attrs.get("gen_ai.tool.call.result") {
             call.result =
@@ -233,20 +236,37 @@ impl Trace {
     /// Calls are sorted by start time, preserving export order for ties.
     /// No approval, result, success or usage evidence is fabricated.
     pub fn from_otlp_json(input: &str) -> Result<Self, OtlpError> {
-        import(input, None)
+        Self::from_otlp_json_with(input, None, Limits::default())
     }
 
     /// Import one trace from a multi-trace OTLP/JSON batch, selecting by
     /// case-insensitive 32-digit hexadecimal trace ID (feature `otlp`).
     pub fn from_otlp_json_for(input: &str, trace_id: &str) -> Result<Self, OtlpError> {
-        if !valid_id(trace_id, 32) {
+        Self::from_otlp_json_with(input, Some(trace_id), Limits::default())
+    }
+
+    /// Check the export and each encoded tool argument document with the same
+    /// byte, depth and duplicate-key settings. Count only selected tool calls.
+    pub fn from_otlp_json_with(
+        input: &str,
+        selected: Option<&str>,
+        limits: Limits,
+    ) -> Result<Self, OtlpError> {
+        if selected.is_some_and(|id| !valid_id(id, 32)) {
             return Err(OtlpError::InvalidTraceId);
         }
-        import(input, Some(trace_id))
+        limits.check_import(input).map_err(|e| match e {
+            crate::Error::Json(e) => OtlpError::InvalidDocument {
+                line: e.line(),
+                column: e.column(),
+            },
+            other => other.into(),
+        })?;
+        import(input, selected, limits)
     }
 }
 
-fn import(input: &str, selected: Option<&str>) -> Result<Trace, OtlpError> {
+fn import(input: &str, selected: Option<&str>, limits: Limits) -> Result<Trace, OtlpError> {
     let export: Export = serde_json::from_str(input).map_err(|e| OtlpError::InvalidDocument {
         line: e.line(),
         column: e.column(),
@@ -268,7 +288,7 @@ fn import(input: &str, selected: Option<&str>) -> Result<Trace, OtlpError> {
         if selected.is_some_and(|id| !span.trace_id.eq_ignore_ascii_case(id)) {
             continue;
         }
-        if let Some(call) = span.tool(index)? {
+        if let Some(call) = span.tool(index, limits)? {
             if let Some(id) = &trace_id {
                 if !span.trace_id.eq_ignore_ascii_case(id) {
                     return Err(OtlpError::MultipleTraces);
@@ -276,6 +296,7 @@ fn import(input: &str, selected: Option<&str>) -> Result<Trace, OtlpError> {
             } else {
                 trace_id = Some(span.trace_id);
             }
+            limits.check_import_count(calls.len() + 1)?;
             calls.push(call);
         }
     }

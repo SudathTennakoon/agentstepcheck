@@ -1,6 +1,6 @@
 # Testing an agent from a recording
 
-Each folder under [examples/agents](../examples/agents) contains a policy and three traces. Run from the repository root with the 0.6 CLI. The example only reads files.
+Each folder under [examples/agents](../examples/agents) contains a policy and three traces. Run from the repository root with the 0.7 CLI. The example only reads files.
 
 ```sh
 agentstepcheck check examples/agents/coding-assistant/fail.json --rules examples/agents/coding-assistant/rules.yaml --format json
@@ -16,6 +16,10 @@ The example exits 1. The tests failed at event 3. Investigate the implementation
 | research | All observed lookups requested the primary collection | ArgumentMismatch | MissingArgument |
 | customer-support | Each refund is within the latest recorded payment for that order | ComparisonFailed | MissingResult |
 | budget-control | At most 100 tokens and no triple repetition | BudgetExceeded and LoopDetected | MissingUsage |
+| large-identifiers | Exact string account matches its prior approval | ApprovalMismatch | MissingTool |
+| retry-detection | Distinct order IDs across attempts | DuplicateValue | MissingArgument |
+| ci-verification | Every verification attempt succeeded | CallFailed | MissingOutcome |
+| region-policy | A nested region field matches the policy | ArgumentMismatch | MissingArgument |
 
 The recorder determines what counts as an attempt. Capture the original invocation order even when calls complete concurrently. Keep distinct IDs and record explicit failures. [record.py](../examples/agents/record.py) converts sequential observations without executing a tool. Its output can contain private arguments. Use an independent observer for acceptance decisions. A payment cap per call cannot detect every combination of partial refunds.
 

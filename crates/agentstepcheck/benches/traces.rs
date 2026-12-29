@@ -46,8 +46,7 @@ fn main() {
         sizes.push(1_000_000);
     }
     for size in sizes {
-        let baseline = recording(size);
-        let candidate = baseline.clone();
+        let candidate = recording(size);
         let data = candidate.to_json().unwrap();
         let rules = [
             Rule::MaxCalls(size),
@@ -99,6 +98,7 @@ fn main() {
             )
             .unwrap()
         });
+        drop(data);
         measure("all22", size, || {
             candidate
                 .evaluate_with(black_box(&all), Redaction::HideFields(&["/order"]))
@@ -121,6 +121,8 @@ fn main() {
                 })
                 .unwrap()
         });
+        drop(repeated);
+        let baseline = candidate.clone();
         measure("compare", size, || {
             baseline.compare(black_box(&candidate), &policy).unwrap()
         });

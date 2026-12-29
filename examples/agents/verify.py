@@ -9,6 +9,12 @@ ROOT = Path(__file__).resolve().parent
 
 def verify(cli):
     cases = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+    meta = json.loads(subprocess.check_output([cli, "capabilities", "--format", "json"]))
+    if not meta["strict_validation"] or not meta["offline"]:
+        raise AssertionError("expected an offline engine with strict input support")
+    for folder in sorted({ROOT / case["scenario"] for case in cases}):
+        subprocess.run([cli, "validate-rules", folder / "rules.yaml", "--format", "json"],
+                       stdout=subprocess.PIPE, check=True)
     for case in cases:
         folder = ROOT / case["scenario"]
         trace = folder / (case["trace"] + ".json")

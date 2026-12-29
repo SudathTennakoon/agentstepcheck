@@ -35,6 +35,8 @@ For changes to custom rules or telemetry import, update `docs/extensions.md`. Ex
 
 For Rig changes, update [the Rig guide](docs/rig.md). Check that the local example still produces the JSON in `crates/agentstepcheck-cli/examples/rig/quote.json`. Keep Rig out of the default dependency graph.
 
-## 0.6 verification
+## 0.7 verification
 
 Use [AGENTS.md](AGENTS.md) for repository conventions and [the release checklist](docs/release-checklist.md) for packaging. With the local bindings installed, run `python examples/agents/verify.py target/debug/agentstepcheck`, `python tests/conformance/verify.py target/debug/agentstepcheck --schemas` and `python scripts/release_checks.py`. The optional schema check requires the development-only Python package jsonschema 4.18 or later. Run `python bindings/tests/browser.py` with a Chromium executable path to verify the local Wasm build. Keep examples and shared expected outcomes synchronized.
+
+The conformance script checks capabilities, schema parity, directory JSON Lines, fatal JSON errors and 24,000 numeric boundary evaluations. Set `ASC_MUTATIONS=10000` and use `cargo test --locked -p agentstepcheck --features yaml,otlp --test robustness` for the extended deterministic mutation run. Each target can be run separately by name without external dependencies.

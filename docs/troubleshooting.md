@@ -2,7 +2,8 @@
 
 | Symptom | Next check |
 |---|---|
-| Unknown command such as validate-rules | Check `agentstepcheck --version` and which executable the shell resolves. Use the 0.6 checkout's CLI. |
+| IntegerOutOfRange | Recover the original ID, use a quoted string consistently, and [review large measurements](migration-0.7.md). |
+| Unknown command such as validate-rules | Check `agentstepcheck --version` and which executable the shell resolves. Build the current checkout's CLI. |
 | Invalid policy | Validate the policy on its own. Quote the version, use one rule per entry and check one-based rule positions. |
 | Exit 1 with no failed outcomes | Inspect insufficient_evidence. Missing usage counters or unrecorded outcomes can explain it. |
 | Exit 2 with JSON Lines | Check stderr and the per-file errors. Check whether a final directory summary arrived. |

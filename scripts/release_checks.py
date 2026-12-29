@@ -39,6 +39,12 @@ def versions():
     return version
 
 
+def check_schemas(names):
+    expected = {p.name for p in (ROOT / "crates/agentstepcheck/schemas").glob("*.schema.json")}
+    found = [Path(name).name for name in names if name.endswith(".schema.json")]
+    require(len(found) == 8 and set(found) == expected, "packaged schema names")
+
+
 def archive(path, version):
     require(f"-{version}" in path.name, f"version mismatch in {path.name}")
     if path.suffix == ".whl":
@@ -56,10 +62,10 @@ def archive(path, version):
             elif path.suffix == ".crate":
                 require(any(n.endswith("/Cargo.toml") for n in names), "Cargo manifest")
                 if path.name.startswith("agentstepcheck-" + version):
-                    require(sum(n.endswith(".schema.json") for n in names) == 6, "packaged schemas")
+                    check_schemas(names)
             else:
                 require(any(n.endswith("/pyproject.toml") for n in names), "sdist")
-                require(sum(n.endswith(".schema.json") for n in names) == 6, "sdist schemas")
+                check_schemas(names)
     for licence in ("LICENSE-APACHE", "LICENSE-MIT"):
         require(any(n.endswith("/" + licence) for n in names), f"{path.name} lacks {licence}")
     return f"{sha256(path.read_bytes()).hexdigest()}  {path.name}"

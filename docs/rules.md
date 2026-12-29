@@ -31,6 +31,14 @@ Use JSON Pointer syntax relative to the `args` object. An empty pointer selects 
 
 Object key order is immaterial. Array order matters. Strings and numbers are distinct. Use integer monetary amounts and strings for identifiers that could exceed the exact integer range of a JSON parser.
 
+### Large identifiers and numeric evidence
+
+Record large identifiers as strings at the source, including in approvals and policies. For example, use `"record_id": "18446744073709551617"`. Converting a rounded number to a string later cannot recover the original digits. In JavaScript, use strings for integer identifiers beyond `Number.MAX_SAFE_INTEGER`.
+
+In 0.6.0, two different numeric arguments outside the native integer range can compare equal, even in strict mode. This can affect approvals, duplicate detection and cross-call matching.
+
+Version 0.7.0 accepts exact integers from −2⁶³ through 2⁶⁴−1. It rejects floating-point values with magnitude at least 2⁵³ in arguments, results and argument expectations, including nested values. At that magnitude floating point cannot distinguish every adjacent integer. Decimal and exponent forms remain binary floating point below the cutoff. This also applies to scientific notation such as `1e20`. Both default and strict validation apply the check before evaluation. The CLI reports invalid input or policy with exit code 2.
+
 ## Usage
 
 `MaxTokens`, `MaxCostMicros` and `MaxDurationMs` are inclusive. Exceeding a limit gives `BudgetExceeded`. Missing or null required counters give `MissingUsage`. All budgets use trace-level counters. Per-call durations cannot reconstruct elapsed time reliably.
@@ -75,6 +83,6 @@ The first completing event gives `LoopDetected`. The report includes the shortes
 
 `Passed` indicates satisfaction. `MissingTool`, `MissingOutcome`, `MissingArgument`, `MissingResult` and `MissingUsage` mean insufficient evidence. All other codes above indicate violations. Compare structured codes and status in automation. The prose is intended for people.
 
-## Application-defined rules (0.4.0 development)
+## Application-defined rules
 
 [Custom Rust rules](extensions.md#custom-rules) use names beginning with `custom.` and produce `Passed`, `CustomViolation` or `CustomInsufficientEvidence`. Each custom rule contributes one outcome in insertion order. Invalid configuration or diagnostics return `Error::InvalidRule`. The YAML loader accepts only the 22 built-in rule names.

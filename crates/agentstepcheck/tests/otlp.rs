@@ -26,6 +26,16 @@ fn imported(span: Value) -> Result<Trace, OtlpError> {
 }
 
 #[test]
+fn embedded_arguments_cannot_silently_round_identifiers() {
+    let mut s = span("lookup", "abcdef0123456789", 1);
+    s["attributes"][2]["value"]["stringValue"] = json!(r#"{"id":18446744073709551617}"#);
+    assert!(matches!(
+        imported(s),
+        Err(OtlpError::Trace(Error::IntegerOutOfRange))
+    ));
+}
+
+#[test]
 fn combines_scopes_and_resources_in_stable_start_order_and_ignores_non_tool_spans() {
     let mut later = span("last", "AAAAAAAAAAAAAAAA", u64::MAX - 1);
     later["traceId"] = ID.to_uppercase().into();
@@ -249,4 +259,53 @@ fn incomplete_tools_cannot_be_silently_skipped_or_treated_as_empty_inputs() {
     let mut empty = s;
     empty["attributes"][2]["value"] = json!({"stringValue":"{}"});
     imported(empty).unwrap().assert_argument("a", "", json!({}));
+}
+
+fn bounded(json: &str, limits: agentstepcheck::Limits) -> Result<Trace, OtlpError> {
+    let mut s = span("lookup", "abcdef0123456789", 1);
+    s["attributes"][2]["value"]["stringValue"] = json!(json);
+    let input = export(vec![s]);
+    Trace::from_otlp_json_with(&input, None, limits)
+}
+
+#[test]
+fn strict_import_checks_escaped_keys_inside_argument_strings() {
+    let input = r#"{"x":[{"id":1,"\u0069d":2}]}"#;
+    bounded(input, Default::default()).unwrap();
+    let limits = agentstepcheck::Limits {
+        strict: true,
+        ..Default::default()
+    };
+    assert!(matches!(
+        bounded(input, limits),
+        Err(OtlpError::Trace(Error::DuplicateKey))
+    ));
+}
+
+#[test]
+fn import_counts_only_real_calls() {
+    let mut limits = agentstepcheck::Limits {
+        max_events: Some(1),
+        ..Default::default()
+    };
+    bounded(r#"{"events":[1,2,3]}"#, limits).unwrap();
+    limits.max_events = Some(0);
+    assert!(matches!(
+        bounded("{}", limits),
+        Err(OtlpError::Trace(Error::LimitExceeded("events")))
+    ));
+}
+
+#[test]
+fn embedded_containers_have_their_own_depth_budget() {
+    let limits = agentstepcheck::Limits {
+        max_depth: Some(20),
+        ..Default::default()
+    };
+    bounded("{}", limits).unwrap();
+    let input = format!(r#"{{"deep":{}0{}}}"#, "[".repeat(21), "]".repeat(21));
+    assert!(matches!(
+        bounded(&input, limits),
+        Err(OtlpError::Trace(Error::LimitExceeded("depth")))
+    ));
 }

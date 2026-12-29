@@ -1,6 +1,6 @@
 # Running checks in CI
 
-Use the 0.6 CLI built from this checkout. Keep policies in a reviewed location, separate from recordings. Use an unused report path outside the input directory.
+Use the 0.7 CLI built from this checkout. Keep policies in a reviewed location, separate from recordings. Use an unused report path outside the input directory.
 
 ```sh
 agentstepcheck validate-rules rules.yaml --format json --error-format json
@@ -14,10 +14,10 @@ These example bounds are starting points. Measure representative recordings befo
 | strict | Detect duplicate keys in raw JSON objects, including escaped duplicates. YAML policy duplicate keys are already rejected. |
 | max-input-bytes | Bound each file read to the limit plus one byte. String APIs check UTF-8 length after receiving input. |
 | max-depth | Limit nested JSON containers, root counted as one. For policies this tightens the YAML parser's nesting budget. Existing parser ceilings remain. |
-| max-events | Check the native trace's event array during a preliminary scan. Approvals count. Imports check the converted trace after conversion. |
+| max-events | Check the native trace's event array during a preliminary scan. Approvals count. Imports count selected calls during conversion. |
 | max-rules | Check the decoded rules array before constructing rule specifications. |
 
-The JSON scan sees the outer import document. Encoded JSON inside a span attribute is a string at that layer. Native objects may have lost duplicate fields before reaching the evaluator. For native Rust use `Trace::from_json_with`, `Trace::from_file_with` and `policy::parse_yaml_with` with `Limits`. Call `policy::validate_rules` or `policy::validate_config` on decoded policy documents.
+Imports scan the outer document and separately check JSON encoded inside tool arguments. Byte and nesting limits apply independently to each document. Fields named `events` inside tool arguments do not count as trace events. Native objects may have lost duplicate fields before reaching the evaluator. For native Rust use `Trace::from_json_with`, `Trace::from_file_with` and `policy::parse_yaml_with` with `Limits`. Call `policy::validate_rules` or `policy::validate_config` on decoded policy documents.
 
 ## Directories and reports
 

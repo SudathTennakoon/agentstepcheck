@@ -22,13 +22,13 @@ impl Event {
 
     pub(crate) fn validate(&self, index: usize) -> Result<(), crate::Error> {
         let invalid = |field| crate::Error::InvalidEvent { index, field };
-        let (tool, args) = match self {
-            Self::ToolCall(call) => (&call.tool, &call.args),
+        let (tool, args, result) = match self {
+            Self::ToolCall(call) => (&call.tool, &call.args, call.result.as_ref()),
             Self::Approval(decision) => {
                 if decision.call_id.trim().is_empty() {
                     return Err(invalid("call_id"));
                 }
-                (&decision.tool, &decision.args)
+                (&decision.tool, &decision.args, None)
             }
         };
         if self.id().trim().is_empty() {
@@ -39,6 +39,9 @@ impl Event {
         }
         if !args.is_object() {
             return Err(invalid("args"));
+        }
+        if crate::numbers::ambiguous(args) || result.is_some_and(crate::numbers::ambiguous) {
+            return Err(crate::Error::IntegerOutOfRange);
         }
         Ok(())
     }

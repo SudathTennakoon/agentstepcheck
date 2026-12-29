@@ -24,11 +24,18 @@ compare(trace, trace, { version: "1.0", regression: { max_tokens_increase: "5" }
 // @ts-expect-error tool name is mandatory
 evaluate(trace, { version: "1.0", rules: [{ called: {} }] });
 
-import { validateRules, validateConfig, listRules, schemaJson, explain } from "agentstepcheck";
+import { capabilities, fromOtlpJson, validateRules, validateConfig, listRules, schemaJson, explain } from "agentstepcheck";
 const count: number = validateRules(policy, { max_rules: 10 }).rules;
 const valid: true = validateConfig({version: "1.0", regression: {deny_new_tools: true}}).valid;
 const entry: Rule = explain(listRules()[0].name).example;
 const schema: string = schemaJson("rules");
+const maximum: string = capabilities().numeric_limits.maximum_integer;
+capabilities().schemas.map(schemaJson);
+fromOtlpJson("{}", undefined, { strict: true });
+// @ts-expect-error numeric bounds are strings to preserve all digits
+const lossy: number = capabilities().numeric_limits.maximum_integer;
+// @ts-expect-error depth must be a number
+fromOtlpJson("{}", undefined, { max_depth: "10" });
 evaluate(trace, policy, {strict: true, max_events: 5});
 // @ts-expect-error strict is a boolean
 validate(trace, {strict: "on"});

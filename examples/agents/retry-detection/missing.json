@@ -1,0 +1,11 @@
+{
+  "version": "1.0",
+  "events": [
+    {
+      "type": "tool_call",
+      "id": "first",
+      "tool": "charge",
+      "args": {}
+    }
+  ]
+}

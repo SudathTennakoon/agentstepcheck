@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 — Unreleased
+
+- **Migration required for some recordings.** Exact i64 and u64 integer tokens still work. Float magnitudes of 2⁵³ or more are invalid in evidence. Record large identifiers as strings at the producer. See the [migration guide](docs/migration-0.7.md).
+- Add offline capability discovery to Rust, the CLI, Python, JavaScript and TypeScript. Bundle schemas for fatal execution errors and directory JSON Lines records.
+- Apply optional strict and bounded import validation to embedded OpenTelemetry and Rig arguments. Support optional import limits in both language bindings.
+- Expand the shared corpus to 139 cases, add deterministic mutations and adjacent-integer checks, and include 30 recordings across ten agent workflows.
+- Protect approvals, duplicate detection and cross-call matching against rounded integer evidence. The CLI can emit a structured `IntegerOutOfRange` reason.
+
 ## 0.6.0 — 2026-12-28
 
 Published the [Rust library](https://crates.io/crates/agentstepcheck/0.6.0), [CLI](https://crates.io/crates/agentstepcheck-cli/0.6.0), [Python package](https://pypi.org/project/agentstepcheck/0.6.0/) and [JavaScript and TypeScript package](https://www.npmjs.com/package/agentstepcheck/v/0.6.0). The [GitHub release](https://github.com/SudathTennakoon/agentstepcheck/releases/tag/v0.6.0) includes all nine distribution files and their SHA-256 checksums.

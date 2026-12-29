@@ -1,0 +1,21 @@
+{
+  "version": "1.0",
+  "events": [
+    {
+      "type": "tool_call",
+      "id": "first",
+      "tool": "charge",
+      "args": {
+        "order": "18446744073709551616"
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "second",
+      "tool": "charge",
+      "args": {
+        "order": "18446744073709551616"
+      }
+    }
+  ]
+}

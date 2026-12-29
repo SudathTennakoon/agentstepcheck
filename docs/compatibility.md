@@ -1,8 +1,12 @@
-# Compatibility and migration from 0.5.0
+# Compatibility
+
+For the current checkout read [0.6 to 0.7 migration](migration-0.7.md) and [stability targets](stability.md).
+
+## Migration from 0.5.0 to 0.6.0
 
 Existing trace and policy files keep the string version `"1.0"`. No conversion is needed. The 22 built-in checks, custom Rust interfaces, public binding names, CLI exit codes and default report shapes are unchanged. Existing JSON parsing remains the default. Strict mode is opt-in. The CLI now omits raw duplicate IDs and unsupported version strings from invalid-trace diagnostics. Use status and code fields instead of matching messages.
 
-## Try 0.6 from source
+## Try 0.7 from source
 
 1. Build with `cargo build --locked -p agentstepcheck-cli`. Use the resulting executable under `target/debug`. For Rig add `--features rig`.
 2. Run `validate-rules` or `validate-config` on your reviewed policies. Correct invalid pointers, identical ordered tools, invalid loop bounds or completely disabled comparisons.

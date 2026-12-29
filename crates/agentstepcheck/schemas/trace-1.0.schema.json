@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Runtime check on evidence and argument expectations: integer tokens must fit i64 or u64. Decoded floats must have magnitude below 2^53. Use strings for large identifiers. JSON Schema cannot distinguish these token representations.",
   "title": "AgentStepCheck trace 1.0",
   "type": "object",
   "properties": {

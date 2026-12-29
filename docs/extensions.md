@@ -1,6 +1,6 @@
 # Extending AgentStepCheck
 
-The 0.4.0 development checkout supports application-defined Rust rules and local imports from OpenTelemetry and [Rig](rig.md). All work with the same validated schema 1.0 trace. Use a path dependency while working from a neighbouring project and adjust the path to match your checkout.
+The current checkout supports application-defined Rust rules and local imports from OpenTelemetry and [Rig](rig.md). All work with the same validated schema 1.0 trace. Use a path dependency while working from a neighbouring project and adjust the path to match your checkout.
 
 ```toml
 [dev-dependencies]
@@ -100,3 +100,7 @@ Structured values support nested key-value lists, arrays, strings, booleans, sig
 Calls are ordered by start time, preserving export order for ties. Concurrent spans can overlap. Their order alone cannot establish that one operation completed before another started. A single span may represent several internal attempts. The importer records one call per matching span.
 
 The importer leaves agent labels, approvals and run-wide usage absent. It does not sum individual span durations or infer budget counters. Rules requiring missing usage return insufficient evidence. Record approvals separately in native traces when testing approval policies.
+
+### Bounded imports
+
+Use `Trace::from_otlp_json_with(input, selected_id, limits)` with an optional trace ID. Strict mode checks both the envelope and JSON encoded in tool arguments. For Rig use `Trace::from_rig_json_with` or `Trace::from_rig_records_with`. Depth starts at one for each embedded document. Limits cannot reconstruct keys lost by an earlier decoder.

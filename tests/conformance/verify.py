@@ -7,6 +7,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 import agentstepcheck as asc
+from precision import verify_precision
 
 ROOT = Path(__file__).resolve().parents[2]
 CASES = ROOT / "crates/agentstepcheck/tests/fixtures/conformance.json"
@@ -17,7 +18,7 @@ def run(cli, js_dir, validate_schemas=False):
     validators = {}
     if validate_schemas:
         from jsonschema import Draft202012Validator
-        for name in ["trace", "rules", "regression", "report", "comparison", "batch-report"]:
+        for name in asc.capabilities()["schemas"]:
             schema = asc.schema(name)
             Draft202012Validator.check_schema(schema)
             validators[name] = Draft202012Validator(schema)
@@ -29,14 +30,27 @@ def run(cli, js_dir, validate_schemas=False):
     data = json.loads(CASES.read_text(encoding="utf-8"))
     node = json.loads(subprocess.check_output([
         "node", "--input-type=module", "-e", """
-        import {evaluate, listRules} from "agentstepcheck";
+        import {capabilities, evaluate, listRules, schemaJson} from "agentstepcheck";
         import {readFileSync} from "node:fs";
+        import {deepStrictEqual} from "node:assert";
         const corpus = JSON.parse(readFileSync(process.argv[1], "utf8"));
         const results = Object.entries(corpus).map(([name,group]) =>
-          [name, group.cases.map(item => evaluate(item.trace, group.policy, {strict:true}))]);
-        console.log(JSON.stringify({reports:Object.fromEntries(results), rules:listRules()}));
+          [name, group.cases.map(item => {
+            const report = evaluate(item.trace, group.policy, {strict: true});
+            deepStrictEqual(report, evaluate(item.trace, group.policy));
+            return report;
+          })]);
+        const meta = capabilities();
+        console.log(JSON.stringify({reports:Object.fromEntries(results), rules:listRules(),
+          meta, schemas:meta.schemas.map(schemaJson)}));
         """, str(CASES),
     ], cwd=js_dir, encoding="utf-8"))
+    meta = asc.capabilities()
+    if meta != node["meta"] or meta != json.loads(subprocess.check_output([cli, "capabilities", "--format", "json"])):
+        raise AssertionError("engine capability mismatch")
+    for name, raw in zip(meta["schemas"], node["schemas"], strict=True):
+        if not asc.schema(name) == json.loads(raw) == json.loads(subprocess.check_output([cli, "schema", name])):
+            raise AssertionError((name, "schema mismatch"))
     cli_rules = json.loads(subprocess.check_output([cli, "rules", "--format", "json"]))
     if not cli_rules == asc.list_rules() == node["rules"]:
         raise AssertionError("rule catalog mismatch")
@@ -59,6 +73,10 @@ def run(cli, js_dir, validate_schemas=False):
             if process.returncode != 1:
                 raise AssertionError((name, process.returncode))
             batch = json.loads(process.stdout)
+            default = subprocess.run([cli, "check", ".", "--format", "json"],
+                                     cwd=folder, stdout=subprocess.PIPE)
+            if default.returncode != 1 or json.loads(default.stdout) != batch:
+                raise AssertionError((name, "default/strict CLI mismatch"))
             verify("batch-report", batch)
             if batch["errors"] or len(batch["reports"]) != len(group["cases"]):
                 raise AssertionError(name)
@@ -67,7 +85,7 @@ def run(cli, js_dir, validate_schemas=False):
                 verify("report", report)
                 del report["path"]
                 python = asc.evaluate(case["trace"], policy, limits={"strict": True})
-                if not report == python == node["reports"][name][i]:
+                if not report == python == node["reports"][name][i] == asc.evaluate(case["trace"], policy):
                     raise AssertionError((name, i, "report mismatch"))
                 outcome = report["outcomes"][0]
                 if (case["status"], case["code"]) != (outcome["status"], outcome["code"]):
@@ -76,11 +94,32 @@ def run(cli, js_dir, validate_schemas=False):
                 if int(xml.attrib["failures"]) != int(case["status"] != "passed"):
                     raise AssertionError((name, i, "JUnit status mismatch"))
                 count += 1
+        # Exercise all three record shapes with the actual directory writer.
+        folder = Path(work) / "approved"
+        invalid = folder / "invalid.json"
+        invalid.write_text('{"version":"1.0","events":[{"id":"call","type":"tool_call",'
+                           '"tool":"deploy","args":{"id":18446744073709551617}}]}', encoding="utf-8")
+        stream = subprocess.run([cli, "check", ".", "--format", "jsonl"], cwd=folder, capture_output=True)
+        if stream.returncode != 2:
+            raise AssertionError("invalid input must take precedence")
+        records = [json.loads(line) for line in stream.stdout.splitlines()]
+        for record in records:
+            verify("jsonl-record", record)
+        if records[-1]["invalid"] != 1 or records[-1]["checked"] != len(records) - 2:
+            raise AssertionError("incomplete directory summary")
+        error = subprocess.run([cli, "validate", invalid, "--error-format", "json"], capture_output=True)
+        if error.returncode != 2 or error.stdout:
+            raise AssertionError("invalid trace diagnostics")
+        diagnostic = json.loads(error.stderr)
+        verify("execution-error", diagnostic)
+        if diagnostic["error"]["reason"] != "IntegerOutOfRange":
+            raise AssertionError(diagnostic)
     config = {"version": "1.0", "regression": {"max_tokens_increase": 0}}
     verify("regression", config)
     recordings = [(EXAMPLES / f"{name}.json").read_text(encoding="utf-8") for name in ("pass", "fail")]
     verify("comparison", asc.compare(*recordings, config))
     print(f"{count} rule cases agree across CLI, Python and JavaScript")
+    verify_precision(js_dir)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # Testing Rig tool calls
 
-The 0.4.0 development checkout can test a finished Rig run in memory or from a saved recording. Conversion and evaluation run locally. Neither needs a provider, credentials, tool implementations or a running model.
+The current checkout can test a finished Rig run in memory or from a saved recording. Conversion and evaluation run locally. Neither needs a provider, credentials, tool implementations or a running model.
 
 The optional `rig` feature uses [Rig Core 0.47.2](https://docs.rs/rig-core/0.47.2/rig_core/) with its default features disabled. Both AgentStepCheck crates keep Rig out of their default builds. The adapter targets Rig's [effect records](https://docs.rs/rig-core/0.47.2/rig_core/effect/struct.EffectRecord.html). Chat histories, provider responses, JSON Lines and full session logs have different formats.
 

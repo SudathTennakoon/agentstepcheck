@@ -169,7 +169,23 @@ export interface RuleInfo {
 
 export function listRules(): RuleInfo[];
 export function explain(name: string): RuleInfo;
-export function schemaJson(name: "trace" | "rules" | "regression" | "report" | "comparison" | "batch-report"): string;
+export type SchemaName = "trace" | "rules" | "regression" | "report" | "comparison" | "batch-report" | "jsonl-record" | "execution-error";
+export interface Capabilities {
+  version: string;
+  trace_versions: string[];
+  policy_versions: string[];
+  builtin_rules: number;
+  offline: boolean;
+  strict_validation: boolean;
+  schemas: SchemaName[];
+  numeric_limits: {
+    minimum_integer: string;
+    maximum_integer: string;
+    maximum_safe_float_integer: string;
+  };
+}
+export function capabilities(): Capabilities;
+export function schemaJson(name: SchemaName): string;
 export function validateRules(policy: Checks, limits?: Limits): { valid: true; version: "1.0"; rules: number };
 export function validateConfig(policy: Regression, limits?: Limits): { valid: true; version: "1.0" };
 
@@ -185,5 +201,5 @@ export function compare(baseline: Recording, candidate: Recording, policy?: Regr
 export function compareJson(baseline: Recording, candidate: Recording, policy?: Regression, limits?: Limits): string;
 export function compareJunit(baseline: Recording, candidate: Recording, policy?: Regression, limits?: Limits): string;
 /** Contains unredacted tool inputs and results. */
-export function fromOtlp(document: string | object, traceId?: string): Trace;
-export function fromOtlpJson(document: string | object, traceId?: string): string;
+export function fromOtlp(document: string | object, traceId?: string, limits?: Limits): Trace;
+export function fromOtlpJson(document: string | object, traceId?: string, limits?: Limits): string;

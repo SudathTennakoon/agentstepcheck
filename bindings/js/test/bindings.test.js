@@ -89,6 +89,25 @@ test("never silently rounds large integers in the JavaScript API", () => {
   assert.match(evaluateJson(exact, policy({ max_cost_micros: { limit: 1 } })), /18446744073709551615/);
 });
 
+test("raw JSON cannot grant approval to a rounded integer ID", () => {
+  const approval = policy({approved: {tool: "lookup"}});
+  const trace = (a, b) => '{"version":"1.0","events":[' +
+    '{"type":"approval","id":"review","call_id":"call","decision":"approved","tool":"lookup","args":{"id":' + a + '}},' +
+    '{"type":"tool_call","id":"call","tool":"lookup","args":{"id":' + b + '}}]}';
+  for (const id of [2n ** 64n, -(2n ** 63n) - 2n, 10n ** 50n]) {
+    const raw = trace(id, id + 1n);
+    for (const strict of [false, true]) {
+      assert.throws(() => evaluateJson(raw, approval, {strict}), /integer range/);
+      assert.throws(() => validate(raw, {strict}), /integer range/);
+    }
+    const safe = trace(JSON.stringify(String(id)), JSON.stringify(String(id + 1n)));
+    assert.equal(evaluate(safe, approval).outcomes[0].code, "ApprovalMismatch");
+  }
+  for (const id of [2n ** 53n, 2n ** 64n - 2n, -(2n ** 63n)]) {
+    assert.equal(evaluate(trace(id, id + 1n), approval).outcomes[0].code, "ApprovalMismatch");
+  }
+});
+
 test("converts OTLP recordings and checks the resulting trace", () => {
   const data = fixture("otlp/refund.json");
   const trace = fromOtlp(data);
@@ -97,7 +116,7 @@ test("converts OTLP recordings and checks the resulting trace", () => {
   assert.throws(() => fromOtlp(data, "bad"));
 });
 
-import { listRules, explain, schemaJson, validateConfig, validateRules } from "agentstepcheck";
+import { capabilities, listRules, explain, schemaJson, validateConfig, validateRules } from "agentstepcheck";
 
 const catalog = listRules();
 assert.equal(catalog.length, 22);
@@ -112,8 +131,8 @@ for (const rule of catalog) {
   });
 }
 
-test("all six schemas are readable offline", () => {
-  for (const name of ["trace", "rules", "regression", "report", "comparison", "batch-report"]) {
+test("all advertised schemas are readable offline", () => {
+  for (const name of capabilities().schemas) {
     assert.equal(JSON.parse(schemaJson(name)).type, "object");
   }
   assert.throws(() => schemaJson("invalid"));
@@ -136,3 +155,48 @@ test("independent policy validation rejects semantic errors", () => {
   assert.equal(validateConfig(fixture("regression.yaml")).valid, true);
   assert.throws(() => validateConfig({version:"1.0",regression:{deny_new_tools:false,deny_new_failures:false}}));
 });
+
+test("capabilities advertise exact decimal bounds", () => {
+  const meta = capabilities();
+  assert.equal(meta.builtin_rules, catalog.length);
+  assert.equal(meta.schemas.length, 8);
+  assert.ok(meta.offline && meta.strict_validation);
+  assert.deepEqual(meta.numeric_limits, {
+    minimum_integer: String(-(2n ** 63n)),
+    maximum_integer: String(2n ** 64n - 1n),
+    maximum_safe_float_integer: String(Number.MAX_SAFE_INTEGER),
+  });
+});
+
+test("OTLP limits apply to encoded arguments and converted events", () => {
+  const data = JSON.parse(fixture("otlp/refund.json"));
+  for (const limits of [{max_depth: 1}, {max_input_bytes: 4}, {max_events: 1}]) {
+    assert.throws(() => fromOtlp(data, undefined, limits));
+  }
+  const args = data.resourceSpans[0].scopeSpans[0].spans[0].attributes[2];
+  args.value.stringValue = '{"secret":1,"\\u0073ecret":2}';
+  assert.equal(fromOtlp(data).events.length, 2);
+  assert.throws(() => fromOtlp(data, undefined, {strict: true}), /duplicate/);
+});
+
+test("oversized expectations are invalid", () => {
+  assert.throws(() => validateRules('{"version":"1.0","rules":[{"argument":{"tool":"read","field":"/id","expected":18446744073709551616}}]}'));
+});
+
+for (const [token, accepted] of [
+  ["-9223372036854775808", true], ["18446744073709551615", true],
+  ["9007199254740991.0", true], ["1e15", true], ["-0.0", true],
+  ['"18446744073709551616"', true], ["9007199254740993", true],
+  ["-9223372036854775809", false], ["18446744073709551616", false],
+  ["9007199254740992.0", false], ["-9007199254740993e0", false],
+  ["1e20", false], ["-1e20", false], ["1e9999", false],
+]) {
+  test("raw numeric evidence " + token, () => {
+    const raw = '{"version":"1.0","events":[{"type":"tool_call","id":"a","tool":"read",' +
+      '"args":{"record_id":[' + token + ']}}]}';
+    for (const strict of [false, true]) {
+      if (accepted) assert.equal(validate(raw, {strict}).calls, 1);
+      else assert.throws(() => validate(raw, {strict}), error => !error.message.includes("record_id"));
+    }
+  });
+}

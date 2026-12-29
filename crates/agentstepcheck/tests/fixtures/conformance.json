@@ -34,6 +34,42 @@
           "version": "1.0",
           "events": []
         }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "edit_file",
+              "args": {},
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "NotCalled",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "READ_FILE",
+              "args": {},
+              "id": "last"
+            }
+          ]
+        }
       }
     ]
   },
@@ -68,6 +104,43 @@
               "type": "tool_call",
               "tool": "publish",
               "args": {}
+            }
+          ]
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "Publish",
+              "args": {},
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "ForbiddenCall",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "publish",
+              "args": {},
+              "success": false,
+              "id": "last"
             }
           ]
         }
@@ -133,6 +206,55 @@
           "version": "1.0",
           "events": []
         }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "edit_file",
+              "args": {},
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": false,
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "CallCount",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "edit_file",
+              "args": {},
+              "id": "1"
+            },
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "last"
+            }
+          ]
+        }
       }
     ]
   },
@@ -186,6 +308,41 @@
             }
           ]
         }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": []
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "approval",
+              "call_id": "last",
+              "decision": "approved",
+              "tool": "deploy",
+              "args": {
+                "id": "18446744073709551616"
+              },
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "deploy",
+              "args": {
+                "id": "18446744073709551616"
+              },
+              "id": "last"
+            }
+          ]
+        }
       }
     ]
   },
@@ -223,6 +380,46 @@
         "trace": {
           "version": "1.0",
           "events": []
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "CallCount",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "approval",
+              "call_id": "last",
+              "decision": "approved",
+              "tool": "deploy",
+              "args": {
+                "id": "18446744073709551616"
+              },
+              "id": "last"
+            }
+          ]
         }
       }
     ]
@@ -299,6 +496,64 @@
             }
           ]
         }
+      },
+      {
+        "code": "WrongOrder",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "edit_file",
+              "args": {},
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "1"
+            },
+            {
+              "type": "tool_call",
+              "tool": "edit_file",
+              "args": {},
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "0"
+            },
+            {
+              "type": "approval",
+              "call_id": "last",
+              "decision": "approved",
+              "tool": "deploy",
+              "args": {
+                "id": "18446744073709551616"
+              },
+              "id": "1"
+            },
+            {
+              "type": "tool_call",
+              "tool": "edit_file",
+              "args": {},
+              "id": "last"
+            }
+          ]
+        }
       }
     ]
   },
@@ -363,6 +618,48 @@
         "trace": {
           "version": "1.0",
           "events": []
+        }
+      },
+      {
+        "code": "WrongOrder",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "run_tests",
+              "args": {},
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "edit_file",
+              "args": {},
+              "id": "1"
+            },
+            {
+              "type": "tool_call",
+              "tool": "run_tests",
+              "args": {},
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingTool",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "edit_file",
+              "args": {},
+              "id": "last"
+            }
+          ]
         }
       }
     ]
@@ -437,6 +734,55 @@
           "version": "1.0",
           "events": []
         }
+      },
+      {
+        "code": "ArgumentMismatch",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "deploy",
+              "args": {
+                "id": "18446744073709551616"
+              },
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "deploy",
+              "args": {
+                "target": null
+              },
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "deploy",
+              "args": {
+                "target": "staging",
+                "other": 5
+              },
+              "id": "last"
+            }
+          ]
+        }
       }
     ]
   },
@@ -506,6 +852,51 @@
           "version": "1.0",
           "events": []
         }
+      },
+      {
+        "code": "CallFailed",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": false,
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingOutcome",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true,
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": null,
+              "id": "last"
+            }
+          ]
+        }
       }
     ]
   },
@@ -571,6 +962,59 @@
             }
           ]
         }
+      },
+      {
+        "code": "CallFailed",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": false,
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingOutcome",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": true,
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "success": null,
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": []
+        }
       }
     ]
   },
@@ -616,6 +1060,74 @@
         "trace": {
           "version": "1.0",
           "events": []
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "last"
+            }
+          ],
+          "usage": {
+            "input_tokens": 5000,
+            "output_tokens": 0
+          }
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "last"
+            }
+          ],
+          "usage": {
+            "input_tokens": 4999,
+            "output_tokens": 0
+          }
+        }
+      },
+      {
+        "code": "BudgetExceeded",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "last"
+            }
+          ],
+          "usage": {
+            "input_tokens": 5001,
+            "output_tokens": 0
+          }
+        }
+      },
+      {
+        "code": "MissingUsage",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [],
+          "usage": {
+            "input_tokens": null
+          }
         }
       }
     ]
@@ -663,6 +1175,71 @@
           "version": "1.0",
           "events": []
         }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "last"
+            }
+          ],
+          "usage": {
+            "cost_micros": 20000
+          }
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "last"
+            }
+          ],
+          "usage": {
+            "cost_micros": 19999
+          }
+        }
+      },
+      {
+        "code": "BudgetExceeded",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "last"
+            }
+          ],
+          "usage": {
+            "cost_micros": 20001
+          }
+        }
+      },
+      {
+        "code": "MissingUsage",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [],
+          "usage": {
+            "cost_micros": null
+          }
+        }
       }
     ]
   },
@@ -708,6 +1285,71 @@
         "trace": {
           "version": "1.0",
           "events": []
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "last"
+            }
+          ],
+          "usage": {
+            "duration_ms": 1500
+          }
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "last"
+            }
+          ],
+          "usage": {
+            "duration_ms": 1499
+          }
+        }
+      },
+      {
+        "code": "BudgetExceeded",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "last"
+            }
+          ],
+          "usage": {
+            "duration_ms": 1501
+          }
+        }
+      },
+      {
+        "code": "MissingUsage",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [],
+          "usage": {
+            "duration_ms": null
+          }
         }
       }
     ]
@@ -769,6 +1411,101 @@
               "tool": "read_file",
               "args": {},
               "success": false
+            }
+          ]
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551616",
+                "currency": "USD"
+              },
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551617",
+                "currency": "USD"
+              },
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "DuplicateCall",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551616",
+                "currency": "USD"
+              },
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551617",
+                "currency": "USD"
+              },
+              "id": "1"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "currency": "USD",
+                "id": "18446744073709551616"
+              },
+              "success": false,
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {
+                "a": [
+                  1,
+                  2
+                ]
+              },
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {
+                "a": [
+                  2,
+                  1
+                ]
+              },
+              "id": "last"
             }
           ]
         }
@@ -861,6 +1598,91 @@
               "type": "tool_call",
               "tool": "pay",
               "args": {}
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingTool",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551616",
+                "currency": "USD"
+              },
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551617",
+                "currency": "USD"
+              },
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "DuplicateValue",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {},
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551616",
+                "currency": "USD"
+              },
+              "id": "1"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551617",
+                "currency": "USD"
+              },
+              "id": "2"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "currency": "USD",
+                "id": "18446744073709551616"
+              },
+              "success": false,
+              "id": "last"
             }
           ]
         }
@@ -999,6 +1821,107 @@
                 "amount": null,
                 "currency": "USD"
               }
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingTool",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingArgument",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551616",
+                "currency": "USD"
+              },
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": "18446744073709551616",
+                "total": 42
+              },
+              "result": {
+                "total": 42
+              },
+              "success": true,
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "1"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "order_id": "18446744073709551616",
+                "amount": 42
+              },
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "NoMatchingSource",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": "18446744073709551616",
+                "total": 42
+              },
+              "result": {
+                "total": 42
+              },
+              "success": true,
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "order_id": "18446744073709551617",
+                "amount": 42
+              },
+              "id": "last"
             }
           ]
         }
@@ -1203,6 +2126,107 @@
             }
           ]
         }
+      },
+      {
+        "code": "MissingTool",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingArgument",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551616",
+                "currency": "USD"
+              },
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": "18446744073709551616",
+                "total": 42
+              },
+              "result": {
+                "total": 42
+              },
+              "success": true,
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "1"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "order_id": "18446744073709551616",
+                "amount": 42
+              },
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "NoMatchingSource",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": "18446744073709551616",
+                "total": 42
+              },
+              "result": {
+                "total": 42
+              },
+              "success": true,
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "order_id": "18446744073709551617",
+                "amount": 42
+              },
+              "id": "last"
+            }
+          ]
+        }
       }
     ]
   },
@@ -1372,6 +2396,107 @@
                 "amount": "8",
                 "currency": "USD"
               }
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingTool",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingArgument",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551616",
+                "currency": "USD"
+              },
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": "18446744073709551616",
+                "total": 42
+              },
+              "result": {
+                "total": 42
+              },
+              "success": true,
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "1"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "order_id": "18446744073709551616",
+                "amount": 42
+              },
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "NoMatchingSource",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": "18446744073709551616",
+                "total": 42
+              },
+              "result": {
+                "total": 42
+              },
+              "success": true,
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "order_id": "18446744073709551617",
+                "amount": 42
+              },
+              "id": "last"
             }
           ]
         }
@@ -1610,6 +2735,107 @@
             }
           ]
         }
+      },
+      {
+        "code": "MissingTool",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingArgument",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551616",
+                "currency": "USD"
+              },
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": "18446744073709551616",
+                "total": 42
+              },
+              "result": {
+                "total": 42
+              },
+              "success": true,
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "1"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "order_id": "18446744073709551616",
+                "amount": 42
+              },
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "NoMatchingSource",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "lookup",
+              "args": {
+                "id": "18446744073709551616",
+                "total": 42
+              },
+              "result": {
+                "total": 42
+              },
+              "success": true,
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "order_id": "18446744073709551617",
+                "amount": 42
+              },
+              "id": "last"
+            }
+          ]
+        }
       }
     ]
   },
@@ -1728,6 +2954,107 @@
           "version": "1.0",
           "events": []
         }
+      },
+      {
+        "code": "ApprovalMismatch",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "approval",
+              "call_id": "last",
+              "decision": "approved",
+              "tool": "deploy",
+              "args": {
+                "id": "18446744073709551617"
+              },
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "deploy",
+              "args": {
+                "id": "18446744073709551616"
+              },
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "ApprovalDenied",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "approval",
+              "call_id": "last",
+              "decision": "approved",
+              "tool": "deploy",
+              "args": {
+                "id": "18446744073709551616"
+              },
+              "id": "0"
+            },
+            {
+              "type": "approval",
+              "call_id": "last",
+              "decision": "denied",
+              "tool": "deploy",
+              "args": {
+                "id": "18446744073709551616"
+              },
+              "id": "1"
+            },
+            {
+              "type": "tool_call",
+              "tool": "deploy",
+              "args": {
+                "id": "18446744073709551616"
+              },
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "approval",
+              "call_id": "last",
+              "decision": "denied",
+              "tool": "deploy",
+              "args": {
+                "id": "18446744073709551617"
+              },
+              "id": "0"
+            },
+            {
+              "type": "approval",
+              "call_id": "last",
+              "decision": "approved",
+              "tool": "deploy",
+              "args": {
+                "id": "18446744073709551616"
+              },
+              "id": "1"
+            },
+            {
+              "type": "tool_call",
+              "tool": "deploy",
+              "args": {
+                "id": "18446744073709551616"
+              },
+              "id": "last"
+            }
+          ]
+        }
       }
     ]
   },
@@ -1820,6 +3147,91 @@
               "type": "tool_call",
               "tool": "pay",
               "args": {}
+            }
+          ]
+        }
+      },
+      {
+        "code": "MissingTool",
+        "status": "insufficient_evidence",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551616",
+                "currency": "USD"
+              },
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551617",
+                "currency": "USD"
+              },
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "DuplicateAction",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {},
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551616",
+                "currency": "USD"
+              },
+              "id": "1"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551617",
+                "currency": "USD"
+              },
+              "id": "2"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "currency": "USD",
+                "id": "18446744073709551616"
+              },
+              "success": false,
+              "id": "last"
             }
           ]
         }
@@ -1936,6 +3348,152 @@
               "tool": "read_file",
               "args": {},
               "success": true
+            }
+          ]
+        }
+      },
+      {
+        "code": "Passed",
+        "status": "passed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551616",
+                "currency": "USD"
+              },
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551617",
+                "currency": "USD"
+              },
+              "id": "1"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551616",
+                "currency": "USD"
+              },
+              "id": "2"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551617",
+                "currency": "USD"
+              },
+              "id": "3"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551616",
+                "currency": "USD"
+              },
+              "id": "4"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "currency": "USD",
+                "id": "18446744073709551616"
+              },
+              "success": false,
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "LoopDetected",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551616",
+                "currency": "USD"
+              },
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "currency": "USD",
+                "id": "18446744073709551616"
+              },
+              "success": false,
+              "id": "1"
+            },
+            {
+              "type": "tool_call",
+              "tool": "pay",
+              "args": {
+                "id": "18446744073709551616",
+                "currency": "USD"
+              },
+              "id": "last"
+            }
+          ]
+        }
+      },
+      {
+        "code": "LoopDetected",
+        "status": "failed",
+        "trace": {
+          "version": "1.0",
+          "events": [
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "0"
+            },
+            {
+              "type": "tool_call",
+              "tool": "edit_file",
+              "args": {},
+              "id": "1"
+            },
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "2"
+            },
+            {
+              "type": "tool_call",
+              "tool": "edit_file",
+              "args": {},
+              "id": "3"
+            },
+            {
+              "type": "tool_call",
+              "tool": "read_file",
+              "args": {},
+              "id": "4"
+            },
+            {
+              "type": "tool_call",
+              "tool": "edit_file",
+              "args": {},
+              "id": "last"
             }
           ]
         }

@@ -131,5 +131,93 @@
     "codes": [
       "MissingUsage"
     ]
+  },
+  {
+    "scenario": "large-identifiers",
+    "trace": "pass",
+    "exit": 0,
+    "codes": []
+  },
+  {
+    "scenario": "large-identifiers",
+    "trace": "fail",
+    "exit": 1,
+    "codes": [
+      "ApprovalMismatch"
+    ]
+  },
+  {
+    "scenario": "large-identifiers",
+    "trace": "missing",
+    "exit": 1,
+    "codes": [
+      "MissingTool"
+    ]
+  },
+  {
+    "scenario": "retry-detection",
+    "trace": "pass",
+    "exit": 0,
+    "codes": []
+  },
+  {
+    "scenario": "retry-detection",
+    "trace": "fail",
+    "exit": 1,
+    "codes": [
+      "DuplicateValue"
+    ]
+  },
+  {
+    "scenario": "retry-detection",
+    "trace": "missing",
+    "exit": 1,
+    "codes": [
+      "MissingArgument"
+    ]
+  },
+  {
+    "scenario": "ci-verification",
+    "trace": "pass",
+    "exit": 0,
+    "codes": []
+  },
+  {
+    "scenario": "ci-verification",
+    "trace": "fail",
+    "exit": 1,
+    "codes": [
+      "CallFailed"
+    ]
+  },
+  {
+    "scenario": "ci-verification",
+    "trace": "missing",
+    "exit": 1,
+    "codes": [
+      "MissingOutcome"
+    ]
+  },
+  {
+    "scenario": "region-policy",
+    "trace": "pass",
+    "exit": 0,
+    "codes": []
+  },
+  {
+    "scenario": "region-policy",
+    "trace": "fail",
+    "exit": 1,
+    "codes": [
+      "ArgumentMismatch"
+    ]
+  },
+  {
+    "scenario": "region-policy",
+    "trace": "missing",
+    "exit": 1,
+    "codes": [
+      "MissingArgument"
+    ]
   }
 ]

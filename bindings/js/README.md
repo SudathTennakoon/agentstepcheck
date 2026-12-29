@@ -4,6 +4,14 @@
 
 Check recorded tool calls against 22 built-in rules and compare new runs with a baseline. The package includes a WebAssembly build of the Rust evaluator and TypeScript declarations. Evaluation runs locally without a model, API keys or a separate CLI.
 
+## 0.7.0 development preview
+
+Keep large IDs as strings from the recorder through approvals and policies. Exact integer tokens from −2⁶³ through 2⁶⁴−1 remain supported. Floating-point evidence with magnitude at least 2⁵³ is rejected, including measurements such as `1e20`. Strict imports check duplicate keys in encoded tool arguments. See the [migration guide](https://github.com/SudathTennakoon/agentstepcheck/blob/main/docs/migration-0.7.md).
+
+Import `capabilities` to discover numeric bounds and schemas. Use `fromOtlp(exportText, undefined, {strict: true})` to check encoded arguments. For integers beyond the safe JavaScript range, keep the original JSON and use the JSON result APIs.
+
+The registry install commands below use the published 0.6.0 packages.
+
 ## Install
 
 Install [AgentStepCheck 0.6.0 from npm](https://www.npmjs.com/package/agentstepcheck/v/0.6.0) with Node.js 20 or later. Use ES modules. No Rust toolchain is required.
